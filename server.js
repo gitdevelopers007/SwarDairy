@@ -54,12 +54,43 @@ function computeAnalytics() {
     productMix[p.id] = { id: p.id, name: p.name, units: 0, revenue: 0 };
   }
 
+  const tomorrowPacking = {
+    totalLiters: 0,
+    totalExtraPackets: 0,
+    pausedFlats: [],
+    extraFlats: [],
+    byProduct: {}
+  };
+
   for (const c of state.customers) {
     if (c.todayStatus === 'delivered') deliveredCount++;
     else if (c.todayStatus === 'missed' || c.todayStatus === 'skipped') missedCount++;
     else pendingCount++;
 
-    if (c.tomorrowPaused) pausedTomorrow++;
+    if (c.tomorrowPaused) {
+      pausedTomorrow++;
+      tomorrowPacking.pausedFlats.push(`Flat ${c.flat}`);
+    } else {
+      const prod = state.products[c.dailyPlan.productId];
+      if (prod) {
+        if (prod.unit === 'L') tomorrowPacking.totalLiters += c.dailyPlan.quantity;
+        tomorrowPacking.byProduct[prod.name] = (tomorrowPacking.byProduct[prod.name] || 0) + c.dailyPlan.quantity;
+      }
+    }
+
+    const tmrExtras = (c.extraOrders || []).filter((e) => e.day === 'tomorrow');
+    if (tmrExtras.length) {
+      for (const ex of tmrExtras) {
+        const exProd = state.products[ex.productId];
+        if (exProd) {
+          if (exProd.unit === 'L') tomorrowPacking.totalLiters += ex.quantity;
+          else tomorrowPacking.totalExtraPackets += ex.quantity;
+          tomorrowPacking.byProduct[exProd.name] = (tomorrowPacking.byProduct[exProd.name] || 0) + ex.quantity;
+          tomorrowPacking.extraFlats.push(`Flat ${c.flat}: +${ex.quantity} ${exProd.unit} ${exProd.name}`);
+        }
+      }
+    }
+
     totalMonthlyBill += c.monthlyBill || 0;
     totalCashPaid += c.cashPaid || 0;
 
@@ -118,6 +149,7 @@ function computeAnalytics() {
     completionRate: state.customers.length ? Math.round((deliveredCount / state.customers.length) * 100) : 0,
     lowStockCount: lowStockItems.length,
     lowStockItems,
+    tomorrowPacking,
     productMix: Object.values(productMix),
     weeklySeries
   };
@@ -191,7 +223,7 @@ app.post('/api/settings', (req, res) => {
   if (typeof body.routeTime === 'string' && body.routeTime.trim()) state.settings.routeTime = body.routeTime.trim();
 
   if (body.business && typeof body.business === 'object') {
-    for (const field of ['name', 'vendorName', 'phone', 'city', 'upiId']) {
+    for (const field of ['name', 'vendorName', 'vendorCode', 'voiceNumber', 'phone', 'city', 'upiId']) {
       if (typeof body.business[field] === 'string' && body.business[field].trim()) {
         state.business[field] = body.business[field].trim();
       }
@@ -356,6 +388,33 @@ app.post('/api/delivery/status', (req, res) => {
       timestamp: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
     });
   }
+  saveState(state);
+  res.json({ ok: true, state: getPublicState() });
+});
+
+app.post('/api/vendor/extra', (req, res) => {
+  const { customerId, productId, quantity = 1, day = 'tomorrow' } = req.body || {};
+  const customer = state.customers.find((c) => c.id === customerId);
+  const prod = state.products[productId];
+  const qty = Number(quantity);
+  if (!customer || !prod || !(qty > 0)) {
+    return res.status(400).json({ ok: false, error: 'Valid customer, product, and quantity required' });
+  }
+  customer.extraOrders = customer.extraOrders || [];
+  customer.extraOrders.push({ day, productId: prod.id, quantity: qty, price: prod.price });
+  const cost = Math.round(qty * prod.price);
+  customer.monthlyBill = (customer.monthlyBill || 0) + cost;
+  if (day === 'tomorrow') customer.tomorrowPaused = false;
+
+  state.voiceLogs.unshift({
+    id: Date.now().toString(),
+    role: 'vendor',
+    speaker: `Vendor Call Order (Flat ${customer.flat})`,
+    transcript: `Added +${qty} ${prod.unit} ${prod.name} for ${day}`,
+    reply: `Tomorrow packing & Flat ${customer.flat} bill updated (+₹${cost}).`,
+    status: 'success',
+    timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+  });
   saveState(state);
   res.json({ ok: true, state: getPublicState() });
 });

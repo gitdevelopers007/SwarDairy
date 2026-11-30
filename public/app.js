@@ -305,11 +305,21 @@ function renderSubscriptionsPage() {
       <tbody>
         ${appState.customers.map((c) => {
           const prod = appState.products[c.dailyPlan.productId];
+          const tmrExtras = (c.extraOrders || []).filter((e) => e.day === 'tomorrow');
+          const todayExtras = (c.extraOrders || []).filter((e) => e.day === 'today');
           return `<tr>
             <td><strong>Flat ${esc(c.flat)}</strong> (${esc(c.name)})</td>
             ${days.map((d) => {
               if (d === 'Tomorrow' && c.tomorrowPaused) return `<td><span class="pill pill-amber">Paused</span></td>`;
+              if (d === 'Tomorrow' && tmrExtras.length) {
+                const exStr = tmrExtras.map((e) => `+${e.quantity}${appState.products[e.productId]?.unit || ''}`).join(' ');
+                return `<td>${c.dailyPlan.quantity}${prod?.unit || ''} <span class="pill pill-blue">${esc(exStr)}</span></td>`;
+              }
               if (d === 'Today' && c.todayStatus === 'skipped') return `<td><span class="pill pill-red">Skipped</span></td>`;
+              if (d === 'Today' && todayExtras.length) {
+                const exStr = todayExtras.map((e) => `+${e.quantity}${appState.products[e.productId]?.unit || ''}`).join(' ');
+                return `<td>${c.dailyPlan.quantity}${prod?.unit || ''} <span class="pill pill-green">${esc(exStr)}</span></td>`;
+              }
               return `<td>${c.dailyPlan.quantity}${prod?.unit || ''}</td>`;
             }).join('')}
           </tr>`;
@@ -325,6 +335,21 @@ function renderVendorPage(a) {
   document.getElementById('routeSummaryText').textContent = appState.routeSummary;
   document.getElementById('routeProgressFill').style.width = `${pct}%`;
 
+  const tp = a.tomorrowPacking || { totalLiters: 0, totalExtraPackets: 0, pausedFlats: [], extraFlats: [] };
+  document.getElementById('tomorrowPackingBox').innerHTML = `
+    <div class="stat-box"><div class="stat-label">Tomorrow Milk</div><div class="stat-val">${tp.totalLiters} L</div></div>
+    <div class="stat-box"><div class="stat-label">1-Day Extra Pkts</div><div class="stat-val">+${tp.totalExtraPackets} pkt</div></div>
+    <div class="stat-box"><div class="stat-label">Paused Tomorrow</div><div class="stat-val">${tp.pausedFlats.length}</div></div>
+    <div class="stat-box"><div class="stat-label">Extra Requests</div><div class="stat-val">${tp.extraFlats.length}</div></div>
+  `;
+  document.getElementById('tomorrowExtraTags').innerHTML = [
+    ...tp.extraFlats.map((t) => `<span class="pill pill-blue">${esc(t)}</span>`),
+    ...tp.pausedFlats.map((f) => `<span class="pill pill-amber">${esc(f)} Paused</span>`)
+  ].join('') || '<span class="check-sub">No tomorrow overrides yet — add one via Voice or Quick Phone-Call Order below.</span>';
+
+  document.getElementById('vExtraCust').innerHTML = appState.customers.map((c) => `<option value="${c.id}">Flat ${esc(c.flat)} · ${esc(c.name)}</option>`).join('');
+  document.getElementById('vExtraProd').innerHTML = Object.values(appState.products).map((p) => `<option value="${p.id}">${esc(p.name)} (₹${p.price}/${p.unit})</option>`).join('');
+
   document.getElementById('reconciliationBox').innerHTML = `
     <div class="stat-box"><div class="stat-label">Delivered</div><div class="stat-val">${a.deliveredCount}</div></div>
     <div class="stat-box"><div class="stat-label">Pending</div><div class="stat-val">${a.pendingCount}</div></div>
@@ -336,11 +361,15 @@ function renderVendorPage(a) {
     const prod = appState.products[c.dailyPlan.productId];
     const due = Math.max(0, c.monthlyBill - c.cashPaid);
     const badge = c.todayStatus === 'delivered' ? 'pill-green' : c.todayStatus === 'missed' ? 'pill-red' : 'pill-amber';
+    const tmrExtras = (c.extraOrders || []).filter((e) => e.day === 'tomorrow');
+    const extraNote = tmrExtras.length
+      ? ` · 📦 Kal Extra: ${tmrExtras.map((e) => `+${e.quantity} ${appState.products[e.productId]?.name || e.productId}`).join(', ')}`
+      : '';
     return `
       <div class="check-row" onclick="openDeliveryModal('${c.id}')">
         <div>
           <strong>Flat ${esc(c.flat)} · ${esc(c.name)}</strong> <span class="check-sub">(${esc(c.lane)})</span>
-          <div class="check-sub">${c.dailyPlan.quantity} ${prod?.unit || ''} ${esc(prod?.name || '')} · Udhaar Due: ₹${due}</div>
+          <div class="check-sub">${c.dailyPlan.quantity} ${prod?.unit || ''} ${esc(prod?.name || '')} · Udhaar Due: ₹${due}${c.tomorrowPaused ? ' · ⏸️ Kal Paused' : ''}${esc(extraNote)}</div>
         </div>
         <span class="pill ${badge}">${c.todayStatus.toUpperCase()}</span>
       </div>`;
@@ -528,6 +557,13 @@ function renderAnalyticsPage(a) {
 
 /* 8. VOICE INTELLIGENCE */
 function renderVoicePage() {
+  const biz = appState.business || {};
+  const vCode = biz.vendorCode || 'SWAR-014';
+  const vNum = biz.voiceNumber || '1800-7927-014';
+  document.getElementById('vendorCallBadge').textContent = `VENDOR CODE: ${vCode}`;
+  document.getElementById('vendorCallNumber').textContent = vNum;
+  document.getElementById('ivrCallBtn').textContent = `📞 Call Vendor (${vCode})`;
+
   const sel = document.getElementById('customerSelect');
   sel.innerHTML = appState.customers.map((c) => `<option value="${c.id}" ${c.id === appState.activeCustomerId ? 'selected' : ''}>${esc(c.name)} (Flat ${esc(c.flat)})</option>`).join('');
 
@@ -547,6 +583,8 @@ function renderSettingsPage() {
   const biz = appState.business || {};
   document.getElementById('setBizName').value = biz.name || '';
   document.getElementById('setVendorName').value = biz.vendorName || '';
+  document.getElementById('setVendorCode').value = biz.vendorCode || 'SWAR-014';
+  document.getElementById('setVoiceNumber').value = biz.voiceNumber || '1800-7927-014';
   document.getElementById('setBizPhone').value = biz.phone || '';
   document.getElementById('setBizCity').value = biz.city || '';
   document.getElementById('setBizUpi').value = biz.upiId || '';
@@ -690,34 +728,64 @@ async function startAudioRecorderCapture(buttonEl, labelEl, meterEl, idleText, o
   activeRecorder.start();
 }
 
+let activeRecognition = null;
+
 function startMicCapture(buttonEl, labelEl, meterEl, idleText, onTranscript) {
+  if (activeRecorder && activeRecorder.state === 'recording') {
+    activeRecorder.stop();
+    return;
+  }
+  if (activeRecognition) {
+    activeRecognition.stop();
+    return;
+  }
   if (hasAnyCloudKey() && appState?.settings?.providerMode !== 'local') {
     startAudioRecorderCapture(buttonEl, labelEl, meterEl, idleText, onTranscript);
     return;
   }
   if (!SpeechRecognition) {
-    showNotice('Web Speech API is unavailable here. Open <strong>http://localhost:8080</strong> in Chrome/Edge or add a Gemini/OpenAI/Wispr key in Settings.');
+    startAudioRecorderCapture(buttonEl, labelEl, meterEl, idleText, onTranscript);
     return;
   }
   const recognition = new SpeechRecognition();
+  activeRecognition = recognition;
   recognition.lang = document.getElementById('langSelect').value || 'en-IN';
-  recognition.interimResults = false;
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  let finalTranscript = '';
+
   buttonEl.classList.add('listening');
-  labelEl.textContent = 'Listening... Speak now';
+  labelEl.textContent = 'Listening... Tap to Stop';
   if (meterEl) meterEl.style.width = '65%';
 
-  recognition.onresult = (event) => onTranscript(event.results[0][0].transcript);
-  recognition.onerror = (event) => {
-    if (event.error === 'network') {
-      showNotice('Embedded preview blocks Google Web Speech network. Open <strong>http://localhost:8080/app.html</strong> in Chrome/Edge, or add a Gemini/OpenAI/Wispr key in Settings!');
-    } else {
-      showNotice(`Mic error (${event.error}). Check browser mic permissions.`);
+  recognition.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const piece = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalTranscript += piece + ' ';
+      else interim += piece;
     }
+    const combined = (finalTranscript + interim).trim();
+    if (combined) labelEl.textContent = `Heard: "${combined.slice(0, 28)}..."`;
   };
-  recognition.onend = () => {
+  recognition.onerror = (event) => {
+    activeRecognition = null;
     buttonEl.classList.remove('listening');
     labelEl.textContent = idleText;
     if (meterEl) meterEl.style.width = '0%';
+    if (event.error === 'network' || event.error === 'service-not-allowed') {
+      // Automatically switch to local MediaRecorder so the mic stays open & works!
+      startAudioRecorderCapture(buttonEl, labelEl, meterEl, idleText, onTranscript);
+    } else if (event.error !== 'aborted') {
+      showNotice(`Mic error (${event.error}). Allow microphone permission in your browser.`);
+    }
+  };
+  recognition.onend = () => {
+    activeRecognition = null;
+    buttonEl.classList.remove('listening');
+    labelEl.textContent = idleText;
+    if (meterEl) meterEl.style.width = '0%';
+    if (finalTranscript.trim()) onTranscript(finalTranscript.trim());
   };
   recognition.start();
 }
@@ -909,14 +977,39 @@ document.getElementById('dashLangSelect').addEventListener('change', async (e) =
   await fetchState();
 });
 
-// IVR
+document.getElementById('vAddExtraBtn').addEventListener('click', async () => {
+  const res = await fetch('/api/vendor/extra', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      customerId: document.getElementById('vExtraCust').value,
+      productId: document.getElementById('vExtraProd').value,
+      quantity: Number(document.getElementById('vExtraQty').value) || 1,
+      day: document.getElementById('vExtraDay').value
+    })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    appState = data.state;
+    renderAll();
+    showReplyBox('vendorReplyBox', 'Added extra order to Tomorrow Packing & Customer Udhaar!', null, false, '');
+  }
+});
+
+// IVR / Vendor Voice Call
 document.getElementById('ivrCallBtn').addEventListener('click', () => {
+  const enteredCode = (document.getElementById('dialVendorCodeInput').value || '').trim().toUpperCase();
+  const expectedCode = (appState?.business?.vendorCode || 'SWAR-014').toUpperCase();
+  if (enteredCode && enteredCode !== expectedCode) {
+    document.getElementById('ivrTranscriptBox').textContent = `Vendor code "${enteredCode}" not found. Active booth code is ${expectedCode}.`;
+    return;
+  }
   ivrActive = true;
-  document.getElementById('ivrStatus').textContent = 'Connected · 1800-SWAR-MILK';
+  document.getElementById('ivrStatus').textContent = `Connected · ${appState?.business?.name || 'Booth'} (${expectedCode})`;
   document.getElementById('ivrCallBtn').classList.add('hidden');
   document.getElementById('ivrSpeakBtn').classList.remove('hidden');
   document.getElementById('ivrEndBtn').classList.remove('hidden');
-  const greeting = 'SwarDairy mein aapka swagat hai. Aaj ya kal ke doodh ke liye apna order boliye.';
+  const greeting = `Namaste! ${appState?.business?.vendorName || 'Vendor'} ki SwarDairy line par aapka swagat hai. Kal ke extra packet ya pause ke liye boliye.`;
   document.getElementById('ivrTranscriptBox').textContent = greeting;
   speakText(greeting);
 });
@@ -966,6 +1059,8 @@ document.getElementById('saveSettingsBtn').addEventListener('click', async () =>
       business: {
         name: document.getElementById('setBizName').value,
         vendorName: document.getElementById('setVendorName').value,
+        vendorCode: document.getElementById('setVendorCode').value,
+        voiceNumber: document.getElementById('setVoiceNumber').value,
         phone: document.getElementById('setBizPhone').value,
         city: document.getElementById('setBizCity').value,
         upiId: document.getElementById('setBizUpi').value

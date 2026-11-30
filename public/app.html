@@ -229,6 +229,21 @@
 
           <div class="grid-2">
             <div class="card">
+              <h2>Tomorrow's Packing &amp; Dispatch List</h2>
+              <p class="check-sub" style="margin-bottom:10px;">Auto-updates when a customer calls or speaks a 1-day extra packet or pause.</p>
+              <div id="tomorrowPackingBox" class="stat-grid" style="margin-bottom:12px;"></div>
+              <div id="tomorrowExtraTags" class="chips-wrap"></div>
+              <h3 class="section-title">Quick Phone-Call Order (Vendor Adds Extra)</h3>
+              <div class="form-grid">
+                <label>Household <select id="vExtraCust"></select></label>
+                <label>Product <select id="vExtraProd"></select></label>
+                <label>Quantity <input id="vExtraQty" type="number" min="0.5" step="0.5" value="2" /></label>
+                <label>Day <select id="vExtraDay"><option value="tomorrow">Tomorrow Morning</option><option value="today">Today</option></select></label>
+              </div>
+              <button id="vAddExtraBtn" class="btn btn-primary" style="margin-top:10px;width:100%;">+ Add Extra to Packing &amp; Bill</button>
+            </div>
+
+            <div class="card">
               <h2>Hands-Free Voice Delivery Update</h2>
               <div class="mic-stage compact">
                 <button id="vendorMicBtn" class="mic-btn vendor-mic" type="button">
@@ -248,13 +263,12 @@
               </div>
               <div id="vendorReplyBox" class="reply-box hidden"></div>
             </div>
+          </div>
 
-            <div class="card">
-              <h2>End-of-Day Reconciliation</h2>
-              <div id="reconciliationBox" class="stat-grid"></div>
-              <h3 class="section-title">Lane-Wise Deliveries (Click row for details)</h3>
-              <div id="vendorChecklist" class="checklist"></div>
-            </div>
+          <div class="card">
+            <h2>End-of-Day Reconciliation &amp; Lane Checklist</h2>
+            <div id="reconciliationBox" class="stat-grid" style="margin-bottom:14px;"></div>
+            <div id="vendorChecklist" class="checklist"></div>
           </div>
         </section>
 
@@ -367,24 +381,28 @@
             </div>
 
             <div class="card">
-              <h2>LPG-Style IVR Call Simulator</h2>
+              <h2>Vendor Voice Call (Unique Vendor Line)</h2>
+              <p class="check-sub" style="margin-bottom:12px;">Every vendor gets a unique code &amp; voice number. Customers call their vendor's line right from the app.</p>
               <div class="ivr-wrapper">
                 <div class="phone-mockup">
                   <div class="phone-top">
-                    <span class="badge-ivr">TOLL-FREE VOICE BOOKING</span>
-                    <h2>1800-SWAR-MILK</h2>
-                    <p id="ivrStatus">Ready to call (No smartphone app needed)</p>
+                    <span class="badge-ivr" id="vendorCallBadge">VENDOR CODE: SWAR-014</span>
+                    <h2 id="vendorCallNumber">1800-7927-014</h2>
+                    <p id="ivrStatus">Ready to call your local vendor</p>
+                  </div>
+                  <div style="margin-top:12px;">
+                    <input id="dialVendorCodeInput" type="text" value="SWAR-014" placeholder="Enter Vendor Code (e.g. SWAR-014)" style="width:100%;text-align:center;font-weight:700;background:#1e293b;color:#fff;border-color:#334155;" />
                   </div>
                   <div class="ivr-screen">
-                    <div id="ivrTranscriptBox">Tap <strong>Call SwarDairy IVR</strong> to book or pause tomorrow's milk just like LPG gas booking.</div>
+                    <div id="ivrTranscriptBox">Tap <strong>Call Vendor</strong> to speak a 1-day extra order or pause (e.g. <em>"Kal 2 packet dahi extra bhejo"</em>).</div>
                   </div>
                   <div class="ivr-controls">
-                    <button id="ivrCallBtn" class="btn btn-call">📞 Call SwarDairy IVR</button>
+                    <button id="ivrCallBtn" class="btn btn-call">📞 Call Vendor (SWAR-014)</button>
                     <button id="ivrSpeakBtn" class="btn btn-primary hidden">🎙️ Speak Order</button>
                     <button id="ivrEndBtn" class="btn btn-danger hidden">End Call</button>
                   </div>
                   <div class="ivr-quick">
-                    <button class="chip" data-target="ivr" data-text="Kal subah 1 liter full cream bhejo">Say: "Kal 1L full cream bhejo"</button>
+                    <button class="chip" data-target="ivr" data-text="Kal subah 2 packet dahi extra bhejo">Say: "Kal 2 packet dahi extra bhejo"</button>
                     <button class="chip" data-target="ivr" data-text="Kal subah doodh mat bhejna">Say: "Kal doodh mat bhejna"</button>
                   </div>
                 </div>
@@ -408,6 +426,8 @@
               <div class="form-grid">
                 <label><span>Booth / Business Name</span><input id="setBizName" type="text" /></label>
                 <label><span>Vendor Name</span><input id="setVendorName" type="text" /></label>
+                <label><span>Unique Vendor Code</span><input id="setVendorCode" type="text" /></label>
+                <label><span>Dedicated Voice Number</span><input id="setVoiceNumber" type="text" /></label>
                 <label><span>Contact Phone</span><input id="setBizPhone" type="text" /></label>
                 <label><span>City</span><input id="setBizCity" type="text" /></label>
                 <label><span>UPI ID</span><input id="setBizUpi" type="text" /></label>

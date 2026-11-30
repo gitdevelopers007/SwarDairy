@@ -19,6 +19,8 @@ function createSeedState() {
     business: {
       name: 'SwarDairy Fresh Booth #14',
       vendorName: 'Ramesh Yadav',
+      vendorCode: 'SWAR-014',
+      voiceNumber: '1800-7927-014',
       phone: '+91 98765 43210',
       city: 'Hyderabad',
       upiId: 'swardairy@upi'
