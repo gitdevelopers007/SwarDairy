@@ -7,6 +7,7 @@
 
 ## Abstract
 
+
 Every morning across India, more than **100 million households** buy 0.5–2 liters of fresh milk and daily dairy staples from over **1.2 million neighborhood *doodhwalas*, dairy booths, and *kirana* vendors**. Yet one of the country's highest-frequency daily habits still runs on fragmented 6:00 AM phone calls, unread WhatsApp chats, and handwritten paper *udhaar* (credit) diaries. Households—especially elders and domestic helpers—struggle with multi-step D2C grocery apps just to pause tomorrow's delivery or add curd, while local vendors riding two-wheelers with wet hands at 5:30 AM cannot read dozens of chat messages or type updates on the move.
 
 **SwarDairy** solves this with a **two-sided, voice-first operating loop** built specifically for Bharat:
