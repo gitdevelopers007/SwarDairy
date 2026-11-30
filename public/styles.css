@@ -89,7 +89,7 @@ body {
 .controls-inline { display: flex; gap: 8px; flex-wrap: wrap; }
 
 select, input[type="text"], input[type="number"], input[type="password"] {
-  padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.92rem; background: #fff;
+  padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.92rem; background: #fff; color: var(--text);
 }
 
 .mic-stage {
