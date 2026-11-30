@@ -1,4 +1,5 @@
 let appState = null;
+let currentPage = 'dashboard';
 let ivrActive = false;
 let activeRecorder = null;
 let activeStream = null;
@@ -6,9 +7,32 @@ let meterRaf = null;
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+const LANG_OPTIONS = [
+  ['en-IN', 'Hinglish / English'],
+  ['hi-IN', 'Hindi'],
+  ['te-IN', 'Telugu'],
+  ['ta-IN', 'Tamil'],
+  ['kn-IN', 'Kannada'],
+  ['ml-IN', 'Malayalam'],
+  ['bn-IN', 'Bengali'],
+  ['mr-IN', 'Marathi'],
+  ['gu-IN', 'Gujarati'],
+  ['pa-IN', 'Punjabi'],
+  ['or-IN', 'Odia'],
+  ['ur-IN', 'Urdu']
+];
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function showNotice(html) {
   const banner = document.getElementById('micNoticeBanner');
-  banner.innerHTML = `<span>${html}</span><button class="btn btn-ghost" onclick="this.parentElement.classList.add('hidden')">Dismiss</button>`;
+  banner.innerHTML = `<span>${html}</span><button class="btn btn-ghost btn-sm" onclick="this.parentElement.classList.add('hidden')">Dismiss</button>`;
   banner.classList.remove('hidden');
 }
 
@@ -23,6 +47,21 @@ function speakText(text) {
   window.speechSynthesis.speak(utter);
 }
 
+window.closeModal = (id) => {
+  document.getElementById(id).classList.add('hidden');
+};
+
+function navigateTo(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item[data-page]').forEach((el) => {
+    el.classList.toggle('active', el.dataset.page === page);
+  });
+  document.querySelectorAll('.page').forEach((p) => {
+    p.classList.toggle('active', p.id === `page-${page}`);
+  });
+  document.getElementById('appShell').classList.remove('mobile-open');
+}
+
 async function fetchState() {
   const res = await fetch('/api/state');
   appState = await res.json();
@@ -31,101 +70,496 @@ async function fetchState() {
 
 function renderAll() {
   if (!appState) return;
+  const biz = appState.business || {};
+  const a = appState.analytics || {};
+
+  // Topbar & Sidebar
+  document.getElementById('sidebarBoothName').textContent = biz.name || 'Fresh Booth #14';
+  document.getElementById('vendorNameTop').textContent = biz.vendorName || 'Vendor';
+  document.getElementById('routeTimeTop').textContent = `${appState.settings.routeTime || '05:30 AM'} Route`;
+  const initials = (biz.vendorName || 'RY').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  document.getElementById('vendorAvatar').textContent = initials;
   document.getElementById('engineBadge').textContent = appState.engineStatus.mode;
-  document.getElementById('keyStatusFooter').textContent =
-    `Wispr: ${appState.engineStatus.optionalKeys.WISPR_API_KEY} | Gemini: ${appState.engineStatus.optionalKeys.GEMINI_API_KEY}`;
-  document.getElementById('routeTimeTitle').textContent = appState.settings.routeTime || '05:30 AM';
-  document.getElementById('langSelect').value = appState.settings.language || 'en-IN';
   document.getElementById('ttsToggle').checked = appState.settings.voiceReplyEnabled !== false;
 
-  renderCustomerSelect();
-  renderCustomerDetail();
-  renderLogs();
-  renderVendorPanel();
+  // Populate compact language selector on Dashboard
+  const dashLang = document.getElementById('dashLangSelect');
+  dashLang.innerHTML = LANG_OPTIONS.map(([val, lbl]) => `<option value="${val}">${lbl}</option>`).join('');
+  dashLang.value = appState.settings.language || 'en-IN';
+  document.getElementById('langSelect').value = appState.settings.language || 'en-IN';
+
+  renderNotifications(a);
+  renderDashboard(a);
+  renderCustomersPage();
+  renderSubscriptionsPage();
+  renderVendorPage(a);
+  renderUdhaarPage(a);
+  renderInventoryPage();
+  renderAnalyticsPage(a);
+  renderVoicePage();
+  renderSettingsPage();
 }
 
-function renderCustomerSelect() {
-  const sel = document.getElementById('customerSelect');
-  sel.innerHTML = appState.customers
-    .map((c) => `<option value="${c.id}" ${c.id === appState.activeCustomerId ? 'selected' : ''}>${c.name} (Flat ${c.flat})</option>`)
-    .join('');
+function renderNotifications(a) {
+  const items = [];
+  if (a.lowStockCount > 0) {
+    a.lowStockItems.forEach((p) => items.push({ text: `Low stock: ${p.name} (${p.stock} ${p.unit} left)`, page: 'inventory', pill: 'pill-amber' }));
+  }
+  if (a.pausedTomorrow > 0) {
+    items.push({ text: `${a.pausedTomorrow} household(s) paused tomorrow morning`, page: 'subscriptions', pill: 'pill-blue' });
+  }
+  if (a.totalUdhaar > 0) {
+    items.push({ text: `₹${a.totalUdhaar} total udhaar pending across ${a.totalCustomers} homes`, page: 'udhaar', pill: 'pill-amber' });
+  }
+  document.getElementById('notifDot').textContent = items.length;
+  const dd = document.getElementById('notifDropdown');
+  dd.innerHTML = items.length
+    ? items.map((it) => `<div class="dropdown-item" onclick="jumpFromDropdown('${it.page}')"><span>${esc(it.text)}</span><span class="pill ${it.pill}">View</span></div>`).join('')
+    : '<div class="dropdown-item">All caught up!</div>';
 }
 
-function renderCustomerDetail() {
-  const c = appState.customers.find((x) => x.id === appState.activeCustomerId);
+window.jumpFromDropdown = (page) => {
+  document.getElementById('notifDropdown').classList.add('hidden');
+  document.getElementById('searchResults').classList.add('hidden');
+  navigateTo(page);
+};
+
+/* 1. DASHBOARD */
+function renderDashboard(a) {
+  document.getElementById('dashboardKpis').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Deliveries Today</div>
+      <div class="kpi-value">${a.deliveredCount} / ${a.totalCustomers}</div>
+      <div class="kpi-sub">${a.pendingCount} pending · ${a.completionRate}% complete</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Today's Est. Revenue</div>
+      <div class="kpi-value">₹${a.todayRevenue}</div>
+      <div class="kpi-sub">${a.dailyMilkLiters}L milk scheduled</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Collected (Month)</div>
+      <div class="kpi-value">₹${a.totalCashPaid}</div>
+      <div class="kpi-sub">Across Cash &amp; UPI</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Outstanding Udhaar</div>
+      <div class="kpi-value">₹${a.totalUdhaar}</div>
+      <div class="kpi-sub">${a.pausedTomorrow} paused tomorrow</div>
+    </div>
+  `;
+
+  renderBarChart('dashDemandChart', a.weeklySeries, 'liters', 'L');
+
+  document.getElementById('dashRouteList').innerHTML = appState.customers.slice(0, 5).map((c) => {
+    const p = appState.products[c.dailyPlan.productId];
+    const badge = c.todayStatus === 'delivered' ? 'pill-green' : c.todayStatus === 'missed' ? 'pill-red' : 'pill-amber';
+    return `
+      <div class="list-row clickable" onclick="openCustomerDrawer('${c.id}')">
+        <div><strong>Flat ${esc(c.flat)} · ${esc(c.name)}</strong><div class="check-sub">${esc(c.lane)} · ${c.dailyPlan.quantity} ${p?.unit || ''} ${esc(p?.name || '')}</div></div>
+        <span class="pill ${badge}">${c.todayStatus.toUpperCase()}</span>
+      </div>`;
+  }).join('');
+
+  const logs = appState.voiceLogs || [];
+  document.getElementById('dashActivityList').innerHTML = logs.length
+    ? logs.slice(0, 5).map((l) => `
+      <div class="log-item">
+        <div class="log-meta"><strong>${esc(l.speaker)}</strong><span>${esc(l.timestamp)}</span></div>
+        <div><em>"${esc(l.transcript)}"</em></div>
+        <div>→ ${esc(l.reply)}</div>
+      </div>`).join('')
+    : '<p class="check-sub">Speak a command on the right or open Voice Intelligence to see live activity.</p>';
+}
+
+function renderBarChart(containerId, series, key, unit) {
+  const el = document.getElementById(containerId);
+  if (!el || !series?.length) return;
+  const max = Math.max(...series.map((s) => s[key]), 1);
+  el.innerHTML = `<div class="bar-chart">${series.map((s) => {
+    const pct = Math.max(12, Math.round((s[key] / max) * 100));
+    const isForecast = s.day.includes('Forecast');
+    return `
+      <div class="bar-col">
+        <span class="bar-val">${unit === '₹' ? '₹' + s[key] : s[key] + unit}</span>
+        <div class="bar-fill ${isForecast ? 'forecast' : ''}" style="height:${pct}%"></div>
+        <span class="bar-lbl">${esc(s.day.replace(' (Forecast)', '*'))}</span>
+      </div>`;
+  }).join('')}</div>`;
+}
+
+/* 2. CUSTOMERS */
+function renderCustomersPage() {
+  const q = (document.getElementById('customerFilterInput').value || '').toLowerCase();
+  const lane = document.getElementById('laneFilterSelect').value;
+  const rows = appState.customers.filter((c) => {
+    const matchText = !q || c.name.toLowerCase().includes(q) || c.flat.toLowerCase().includes(q) || c.lane.toLowerCase().includes(q);
+    const matchLane = lane === 'all' || c.lane === lane;
+    return matchText && matchLane;
+  });
+
+  document.getElementById('customersTableBody').innerHTML = rows.map((c) => {
+    const prod = appState.products[c.dailyPlan.productId];
+    const due = Math.max(0, c.monthlyBill - c.cashPaid);
+    return `
+      <tr onclick="openCustomerDrawer('${c.id}')">
+        <td><strong>Flat ${esc(c.flat)} · ${esc(c.name)}</strong><div class="check-sub">${esc(c.address || '')}</div></td>
+        <td>${esc(c.lane)}<div class="check-sub">${esc(c.phone || '')}</div></td>
+        <td>${c.dailyPlan.quantity} ${prod?.unit || ''} ${esc(prod?.name || '')}</td>
+        <td>${c.tomorrowPaused ? '<span class="pill pill-amber">PAUSED</span>' : '<span class="pill pill-green">ACTIVE</span>'}</td>
+        <td><strong>₹${due}</strong><div class="check-sub">Bill ₹${c.monthlyBill}</div></td>
+        <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); openCustomerDrawer('${c.id}')">Manage</button></td>
+      </tr>`;
+  }).join('');
+}
+
+window.openCustomerDrawer = (customerId) => {
+  const c = appState.customers.find((x) => x.id === customerId);
   if (!c) return;
-  const prod = appState.products[c.dailyPlan.productId];
   const due = Math.max(0, c.monthlyBill - c.cashPaid);
-  const extrasHtml = c.extraOrders.length
-    ? c.extraOrders.map((e) => `<span class="pill pill-green">+${e.quantity} ${appState.products[e.productId]?.name || e.productId} (${e.day})</span>`).join(' ')
-    : '<span class="check-sub">No one-off extras</span>';
+  const prodOpts = Object.values(appState.products).map((p) => `<option value="${p.id}" ${p.id === c.dailyPlan.productId ? 'selected' : ''}>${esc(p.name)} (₹${p.price}/${p.unit})</option>`).join('');
 
-  document.getElementById('customerCardDetail').innerHTML = `
+  document.getElementById('drawerCustTitle').textContent = `Flat ${c.flat} · ${c.name}`;
+  document.getElementById('drawerCustBody').innerHTML = `
     <div class="stat-grid">
-      <div class="stat-box">
-        <div class="stat-label">Daily Subscription</div>
-        <div class="stat-val">${c.dailyPlan.quantity} ${prod.unit} ${prod.name}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Tomorrow Morning</div>
-        <div class="stat-val">${c.tomorrowPaused ? '<span class="pill pill-amber">PAUSED</span>' : '<span class="pill pill-green">ACTIVE</span>'}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Monthly Bill / Paid</div>
-        <div class="stat-val">₹${c.monthlyBill} / ₹${c.cashPaid}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Balance Due (Udhaar)</div>
-        <div class="stat-val">₹${due}</div>
+      <div class="stat-box"><div class="stat-label">Monthly Bill</div><div class="stat-val">₹${c.monthlyBill}</div></div>
+      <div class="stat-box"><div class="stat-label">Balance Due (Udhaar)</div><div class="stat-val">₹${due}</div></div>
+    </div>
+    <div class="stack-form">
+      <label>Address <input id="editCustAddr" type="text" value="${esc(c.address || '')}" /></label>
+      <label>Delivery Preferences <input id="editCustPref" type="text" value="${esc(c.preferences || '')}" /></label>
+      <label>Daily Product <select id="editCustProd">${prodOpts}</select></label>
+      <label>Daily Quantity <input id="editCustQty" type="number" step="0.5" min="0.5" value="${c.dailyPlan.quantity}" /></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveCustomerEdits('${c.id}')">Save Profile</button>
+        <button class="btn btn-ghost" onclick="toggleCustomerPause('${c.id}', ${!c.tomorrowPaused})">${c.tomorrowPaused ? '▶ Resume Tomorrow' : '⏸ Pause Tomorrow'}</button>
+        <button class="btn btn-ghost" onclick="openPaymentModal('${c.id}')">💳 Record Payment</button>
       </div>
     </div>
-    <div><strong>One-off Extras:</strong> ${extrasHtml}</div>
+    <h3 class="section-title">One-Time Extras</h3>
+    <div class="compact-list">
+      ${(c.extraOrders || []).length ? c.extraOrders.map((e) => `<div class="list-row"><span>${esc(e.day)}: +${e.quantity} ${esc(appState.products[e.productId]?.name || e.productId)}</span><strong>₹${Math.round(e.quantity * e.price)}</strong></div>`).join('') : '<p class="check-sub">No one-time extras recorded.</p>'}
+    </div>
+  `;
+  document.getElementById('customerDrawer').classList.remove('hidden');
+};
+
+window.saveCustomerEdits = async (id) => {
+  const res = await fetch(`/api/customers/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      address: document.getElementById('editCustAddr').value,
+      preferences: document.getElementById('editCustPref').value,
+      productId: document.getElementById('editCustProd').value,
+      quantity: Number(document.getElementById('editCustQty').value)
+    })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    appState = data.state;
+    renderAll();
+    closeModal('customerDrawer');
+  }
+};
+
+window.toggleCustomerPause = async (id, paused) => {
+  const res = await fetch(`/api/customers/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tomorrowPaused: paused })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    appState = data.state;
+    renderAll();
+    if (!document.getElementById('customerDrawer').classList.contains('hidden')) {
+      openCustomerDrawer(id);
+    }
+  }
+};
+
+/* 3. SUBSCRIPTIONS & ORDERS */
+function renderSubscriptionsPage() {
+  document.getElementById('subscriptionsList').innerHTML = appState.customers.map((c) => {
+    const prod = appState.products[c.dailyPlan.productId];
+    return `
+      <div class="list-row">
+        <div>
+          <strong>Flat ${esc(c.flat)} · ${esc(c.name)}</strong>
+          <div class="check-sub">${c.dailyPlan.quantity} ${prod?.unit || ''} ${esc(prod?.name || '')} · ${(c.extraOrders || []).length} extra(s)</div>
+        </div>
+        <button class="btn btn-sm ${c.tomorrowPaused ? 'btn-primary' : 'btn-ghost'}" onclick="toggleCustomerPause('${c.id}', ${!c.tomorrowPaused})">
+          ${c.tomorrowPaused ? '▶ Resume Tomorrow' : '⏸ Pause Tomorrow'}
+        </button>
+      </div>`;
+  }).join('');
+
+  document.getElementById('extraCustSelect').innerHTML = appState.customers.map((c) => `<option value="${c.id}">Flat ${esc(c.flat)} · ${esc(c.name)}</option>`).join('');
+  document.getElementById('extraProdSelect').innerHTML = Object.values(appState.products).map((p) => `<option value="${p.id}">${esc(p.name)} (₹${p.price}/${p.unit})</option>`).join('');
+
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Today', 'Tomorrow'];
+  document.getElementById('weeklyCalendarGrid').innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>Household</th>${days.map((d) => `<th>${d}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${appState.customers.map((c) => {
+          const prod = appState.products[c.dailyPlan.productId];
+          return `<tr>
+            <td><strong>Flat ${esc(c.flat)}</strong> (${esc(c.name)})</td>
+            ${days.map((d) => {
+              if (d === 'Tomorrow' && c.tomorrowPaused) return `<td><span class="pill pill-amber">Paused</span></td>`;
+              if (d === 'Today' && c.todayStatus === 'skipped') return `<td><span class="pill pill-red">Skipped</span></td>`;
+              return `<td>${c.dailyPlan.quantity}${prod?.unit || ''}</td>`;
+            }).join('')}
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+/* 4. VENDOR OPERATIONS */
+function renderVendorPage(a) {
+  const pct = a.totalCustomers ? Math.round((a.deliveredCount / a.totalCustomers) * 100) : 0;
+  document.getElementById('routeProgressLabel').textContent = `${a.deliveredCount} of ${a.totalCustomers} Delivered (${pct}%)`;
+  document.getElementById('routeSummaryText').textContent = appState.routeSummary;
+  document.getElementById('routeProgressFill').style.width = `${pct}%`;
+
+  document.getElementById('reconciliationBox').innerHTML = `
+    <div class="stat-box"><div class="stat-label">Delivered</div><div class="stat-val">${a.deliveredCount}</div></div>
+    <div class="stat-box"><div class="stat-label">Pending</div><div class="stat-val">${a.pendingCount}</div></div>
+    <div class="stat-box"><div class="stat-label">Not Home / Skipped</div><div class="stat-val">${a.missedCount}</div></div>
+    <div class="stat-box"><div class="stat-label">Est. Route Value</div><div class="stat-val">₹${a.todayRevenue}</div></div>
+  `;
+
+  document.getElementById('vendorChecklist').innerHTML = appState.customers.map((c) => {
+    const prod = appState.products[c.dailyPlan.productId];
+    const due = Math.max(0, c.monthlyBill - c.cashPaid);
+    const badge = c.todayStatus === 'delivered' ? 'pill-green' : c.todayStatus === 'missed' ? 'pill-red' : 'pill-amber';
+    return `
+      <div class="check-row" onclick="openDeliveryModal('${c.id}')">
+        <div>
+          <strong>Flat ${esc(c.flat)} · ${esc(c.name)}</strong> <span class="check-sub">(${esc(c.lane)})</span>
+          <div class="check-sub">${c.dailyPlan.quantity} ${prod?.unit || ''} ${esc(prod?.name || '')} · Udhaar Due: ₹${due}</div>
+        </div>
+        <span class="pill ${badge}">${c.todayStatus.toUpperCase()}</span>
+      </div>`;
+  }).join('');
+}
+
+window.openDeliveryModal = (customerId) => {
+  const c = appState.customers.find((x) => x.id === customerId);
+  if (!c) return;
+  const prod = appState.products[c.dailyPlan.productId];
+  document.getElementById('appModalTitle').textContent = `Delivery · Flat ${c.flat} (${c.name})`;
+  document.getElementById('appModalBody').innerHTML = `
+    <p><strong>Plan:</strong> ${c.dailyPlan.quantity} ${prod?.unit || ''} ${esc(prod?.name || '')}</p>
+    <p><strong>Preferences:</strong> ${esc(c.preferences || 'Standard doorstep drop')}</p>
+    <label>Optional Cash Collected (₹) <input id="delivCashInput" type="number" min="0" value="0" /></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="updateDeliveryStatus('${c.id}', 'delivered')">✓ Mark Delivered</button>
+      <button class="btn btn-danger" onclick="updateDeliveryStatus('${c.id}', 'missed')">✕ Not Home</button>
+      <button class="btn btn-ghost" onclick="updateDeliveryStatus('${c.id}', 'pending')">↺ Reset Pending</button>
+    </div>
+  `;
+  document.getElementById('appModal').classList.remove('hidden');
+};
+
+window.updateDeliveryStatus = async (customerId, status) => {
+  const cashPaid = Number(document.getElementById('delivCashInput')?.value || 0);
+  const res = await fetch('/api/delivery/status', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId, status, cashPaid })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    appState = data.state;
+    renderAll();
+    closeModal('appModal');
+  }
+};
+
+/* 5. UDHAAR & BILLING */
+function renderUdhaarPage(a) {
+  document.getElementById('udhaarSummaryKpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Total Monthly Billed</div><div class="kpi-value">₹${a.totalMonthlyBill}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Collected</div><div class="kpi-value">₹${a.totalCashPaid}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Outstanding Udhaar</div><div class="kpi-value">₹${a.totalUdhaar}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Payments Recorded</div><div class="kpi-value">${(appState.payments || []).length}</div></div>
+  `;
+
+  document.getElementById('udhaarLedgerList').innerHTML = appState.customers.map((c) => {
+    const due = Math.max(0, c.monthlyBill - c.cashPaid);
+    return `
+      <div class="list-row">
+        <div>
+          <strong>Flat ${esc(c.flat)} · ${esc(c.name)}</strong>
+          <div class="check-sub">Billed: ₹${c.monthlyBill} · Paid: ₹${c.cashPaid} · <strong>Due: ₹${due}</strong></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-sm" onclick="openInvoiceModal('${c.id}')">Invoice</button>
+          <button class="btn btn-primary btn-sm" onclick="openPaymentModal('${c.id}')">Pay</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('paymentHistoryList').innerHTML = (appState.payments || []).map((p) => `
+    <div class="list-row">
+      <div><strong>Flat ${esc(p.flat)} · ${esc(p.customerName)}</strong><div class="check-sub">${esc(p.note)} · ${esc(p.timestamp)}</div></div>
+      <div style="text-align:right;"><strong>₹${p.amount}</strong><div><span class="pill ${p.method === 'UPI' ? 'pill-blue' : 'pill-green'}">${esc(p.method)}</span></div></div>
+    </div>`).join('');
+}
+
+window.openPaymentModal = (preselectId) => {
+  const opts = appState.customers.map((c) => `<option value="${c.id}" ${c.id === preselectId ? 'selected' : ''}>Flat ${esc(c.flat)} · ${esc(c.name)} (Due ₹${Math.max(0, c.monthlyBill - c.cashPaid)})</option>`).join('');
+  document.getElementById('appModalTitle').textContent = 'Record Cash / UPI Payment';
+  document.getElementById('appModalBody').innerHTML = `
+    <div class="stack-form">
+      <label>Household <select id="payCustId">${opts}</select></label>
+      <label>Amount (₹) <input id="payAmount" type="number" min="1" value="100" /></label>
+      <label>Method <select id="payMethod"><option value="UPI">UPI</option><option value="Cash">Cash</option></select></label>
+      <label>Note <input id="payNote" type="text" placeholder="e.g. Monthly partial settlement" /></label>
+      <button class="btn btn-primary" onclick="submitPayment()">Save Payment</button>
+    </div>`;
+  document.getElementById('appModal').classList.remove('hidden');
+};
+
+window.submitPayment = async () => {
+  const res = await fetch('/api/payments', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      customerId: document.getElementById('payCustId').value,
+      amount: Number(document.getElementById('payAmount').value),
+      method: document.getElementById('payMethod').value,
+      note: document.getElementById('payNote').value
+    })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    appState = data.state;
+    renderAll();
+    closeModal('appModal');
+  }
+};
+
+window.openInvoiceModal = (customerId) => {
+  const c = appState.customers.find((x) => x.id === customerId);
+  if (!c) return;
+  const due = Math.max(0, c.monthlyBill - c.cashPaid);
+  const prod = appState.products[c.dailyPlan.productId];
+  document.getElementById('appModalTitle').textContent = `Monthly Invoice · Flat ${c.flat}`;
+  document.getElementById('appModalBody').innerHTML = `
+    <div class="stat-box">
+      <strong>${esc(appState.business.name)}</strong><br/>
+      <span class="check-sub">UPI: ${esc(appState.business.upiId)} · Phone: ${esc(appState.business.phone)}</span>
+    </div>
+    <p><strong>Billed To:</strong> ${esc(c.name)} (Flat ${esc(c.flat)}, ${esc(c.lane)})</p>
+    <p><strong>Daily Plan:</strong> ${c.dailyPlan.quantity} ${prod?.unit || ''} ${esc(prod?.name || '')} @ ₹${prod?.price || 0}/${prod?.unit || ''}</p>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-label">Total Billed</div><div class="stat-val">₹${c.monthlyBill}</div></div>
+      <div class="stat-box"><div class="stat-label">Paid</div><div class="stat-val">₹${c.cashPaid}</div></div>
+    </div>
+    <div class="reply-box"><strong>Net Balance Due:</strong><strong>₹${due}</strong></div>
+    <button class="btn btn-primary" onclick="window.print()">🖨️ Print / Save Invoice PDF</button>
+  `;
+  document.getElementById('appModal').classList.remove('hidden');
+};
+
+/* 6. INVENTORY */
+function renderInventoryPage() {
+  document.getElementById('inventoryGrid').innerHTML = Object.values(appState.products).map((p) => {
+    const low = (p.stock || 0) <= (p.lowStockThreshold || 10);
+    return `
+      <div class="card">
+        <div class="card-header">
+          <h2>${esc(p.name)}</h2>
+          <span class="pill ${low ? 'pill-amber' : 'pill-green'}">${low ? 'LOW STOCK' : 'IN STOCK'}</span>
+        </div>
+        <p class="check-sub">${esc(p.category || 'Dairy')} · ₹${p.price} / ${esc(p.unit)}</p>
+        <div class="stat-box" style="margin:10px 0;">
+          <div class="stat-label">Available Stock</div>
+          <div class="stat-val">${p.stock ?? 0} ${esc(p.unit)}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="adjustStock('${p.id}', -5)">-5</button>
+          <button class="btn btn-ghost btn-sm" onclick="adjustStock('${p.id}', 10)">+10</button>
+          <button class="btn btn-primary btn-sm" onclick="adjustStock('${p.id}', 25)">+25 Restock</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+window.adjustStock = async (id, delta) => {
+  const prod = appState.products[id];
+  if (!prod) return;
+  const nextStock = Math.max(0, (prod.stock || 0) + delta);
+  const res = await fetch(`/api/products/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ stock: nextStock })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    appState = data.state;
+    renderAll();
+  }
+};
+
+/* 7. ANALYTICS */
+function renderAnalyticsPage(a) {
+  renderBarChart('analyticsRevenueChart', a.weeklySeries, 'revenue', '₹');
+
+  const maxRev = Math.max(...a.productMix.map((m) => m.revenue), 1);
+  document.getElementById('analyticsProductBars').innerHTML = a.productMix.map((m) => `
+    <div class="horiz-bar-row">
+      <div class="horiz-bar-top"><span>${esc(m.name)}</span><span>${m.units} units · ₹${m.revenue}</span></div>
+      <div class="horiz-track"><div class="horiz-fill" style="width:${Math.max(6, Math.round((m.revenue / maxRev) * 100))}%"></div></div>
+    </div>`).join('');
+
+  document.getElementById('analyticsSummaryCards').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Delivery Completion</div><div class="kpi-value">${a.completionRate}%</div></div>
+    <div class="kpi-card"><div class="kpi-label">Active Households</div><div class="kpi-value">${a.totalCustomers}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Daily Milk Volume</div><div class="kpi-value">${a.dailyMilkLiters} L</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tomorrow Forecast</div><div class="kpi-value">${a.weeklySeries[6]?.liters || 0} L</div></div>
   `;
 }
 
-function renderLogs() {
+/* 8. VOICE INTELLIGENCE */
+function renderVoicePage() {
+  const sel = document.getElementById('customerSelect');
+  sel.innerHTML = appState.customers.map((c) => `<option value="${c.id}" ${c.id === appState.activeCustomerId ? 'selected' : ''}>${esc(c.name)} (Flat ${esc(c.flat)})</option>`).join('');
+
   const box = document.getElementById('customerLogs');
-  if (!appState.voiceLogs.length) {
-    box.innerHTML = '<p class="check-sub">No voice commands yet. Tap the mic or try a quick test!</p>';
-    return;
-  }
-  box.innerHTML = appState.voiceLogs
-    .map(
-      (l) => `
+  box.innerHTML = appState.voiceLogs.length
+    ? appState.voiceLogs.map((l) => `
       <div class="log-item">
-        <div class="log-meta"><strong>${l.speaker}</strong><span>${l.timestamp}</span></div>
-        <div><em>"${l.transcript}"</em></div>
-        <div>→ ${l.reply}</div>
-      </div>`
-    )
-    .join('');
+        <div class="log-meta"><strong>${esc(l.speaker)}</strong><span>${esc(l.timestamp)}</span></div>
+        <div><em>"${esc(l.transcript)}"</em></div>
+        <div>→ ${esc(l.reply)}</div>
+      </div>`).join('')
+    : '<p class="check-sub">No voice commands yet.</p>';
 }
 
-function renderVendorPanel() {
-  document.getElementById('routeSummaryBox').textContent = appState.routeSummary;
-  const list = document.getElementById('vendorChecklist');
-  list.innerHTML = appState.customers
-    .map((c) => {
-      const prod = appState.products[c.dailyPlan.productId];
-      const due = Math.max(0, c.monthlyBill - c.cashPaid);
-      const badgeClass =
-        c.todayStatus === 'delivered'
-          ? 'pill-green'
-          : c.todayStatus === 'missed'
-            ? 'pill-red'
-            : 'pill-amber';
-      return `
-        <div class="check-row">
-          <div>
-            <strong>Flat ${c.flat} · ${c.name}</strong> <span class="check-sub">(${c.lane})</span>
-            <div class="check-sub">${c.dailyPlan.quantity} ${prod.unit} ${prod.name} · Udhaar Due: ₹${due} ${c.tomorrowPaused ? '· ⏸️ Kal Paused' : ''}</div>
-          </div>
-          <span class="pill ${badgeClass}">${c.todayStatus.toUpperCase()}</span>
-        </div>`;
-    })
-    .join('');
+/* 9. SETTINGS */
+function renderSettingsPage() {
+  const biz = appState.business || {};
+  document.getElementById('setBizName').value = biz.name || '';
+  document.getElementById('setVendorName').value = biz.vendorName || '';
+  document.getElementById('setBizPhone').value = biz.phone || '';
+  document.getElementById('setBizCity').value = biz.city || '';
+  document.getElementById('setBizUpi').value = biz.upiId || '';
+  document.getElementById('setRouteTime').value = appState.settings.routeTime || '05:30 AM';
+  document.getElementById('setProviderMode').value = appState.settings.providerMode || 'auto';
+  document.getElementById('setConfirmThreshold').value = appState.settings.confirmThreshold || 5;
+  document.getElementById('setSpeechRate').value = appState.settings.speechRate || 1.0;
+  document.getElementById('rateVal').textContent = appState.settings.speechRate || 1.0;
+  document.getElementById('keyStatusFooter').textContent =
+    `Wispr: ${appState.engineStatus.optionalKeys.WISPR_API_KEY} · Gemini: ${appState.engineStatus.optionalKeys.GEMINI_API_KEY} · OpenAI: ${appState.engineStatus.optionalKeys.OPENAI_API_KEY}`;
 }
 
+/* VOICE ENGINE HELPERS */
 function showReplyBox(elementId, text, undoId, needsConfirmation, pendingTranscript) {
   const box = document.getElementById(elementId);
   box.classList.remove('hidden', 'warn');
@@ -135,23 +569,17 @@ function showReplyBox(elementId, text, undoId, needsConfirmation, pendingTranscr
   if (needsConfirmation) {
     actionsHtml = `
       <div style="display:flex;gap:8px;">
-        <button class="btn btn-primary" onclick="confirmLargeOrder('${pendingTranscript.replace(/'/g, "\\'")}')">Haan, Confirm</button>
-        <button class="btn btn-ghost" onclick="dismissReply('${elementId}')">Naa, Cancel</button>
+        <button class="btn btn-primary btn-sm" onclick="confirmLargeOrder('${pendingTranscript.replace(/'/g, "\\'")}', '${elementId}')">Haan, Confirm</button>
+        <button class="btn btn-ghost btn-sm" onclick="dismissReply('${elementId}')">Naa, Cancel</button>
       </div>`;
   } else if (undoId) {
-    actionsHtml = `<button class="btn btn-ghost" onclick="undoAction('${undoId}', '${elementId}')">↩ Undo</button>`;
+    actionsHtml = `<button class="btn btn-ghost btn-sm" onclick="undoAction('${undoId}', '${elementId}')">↩ Undo</button>`;
   }
-
-  box.innerHTML = `<div><strong>SwarDairy:</strong> ${text}</div>${actionsHtml}`;
+  box.innerHTML = `<div><strong>SwarDairy:</strong> ${esc(text)}</div>${actionsHtml}`;
 }
 
-window.dismissReply = (elementId) => {
-  document.getElementById(elementId).classList.add('hidden');
-};
-
-window.confirmLargeOrder = async (transcript) => {
-  await sendCustomerTranscript(transcript, true);
-};
+window.dismissReply = (id) => document.getElementById(id).classList.add('hidden');
+window.confirmLargeOrder = async (transcript, replyBoxId) => sendCustomerTranscript(transcript, true, replyBoxId);
 
 window.undoAction = async (undoId, elementId) => {
   const res = await fetch(`/api/undo/${undoId}`, { method: 'POST' });
@@ -164,21 +592,17 @@ window.undoAction = async (undoId, elementId) => {
   }
 };
 
-async function sendCustomerTranscript(transcript, confirmed = false) {
+async function sendCustomerTranscript(transcript, confirmed = false, replyBoxId = 'customerReplyBox') {
   if (!transcript || !transcript.trim()) return;
   const res = await fetch('/api/voice/customer', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      transcript,
-      customerId: appState.activeCustomerId,
-      confirmed
-    })
+    body: JSON.stringify({ transcript, customerId: appState.activeCustomerId, confirmed })
   });
   const data = await res.json();
   appState = data.state;
   renderAll();
-  showReplyBox('customerReplyBox', data.spokenReply, data.undoId, data.needsConfirmation, data.pendingTranscript);
+  showReplyBox(replyBoxId, data.spokenReply, data.undoId, data.needsConfirmation, data.pendingTranscript);
   speakText(data.spokenReply);
 }
 
@@ -214,8 +638,8 @@ async function startAudioRecorderCapture(buttonEl, labelEl, meterEl, idleText, o
   }
   try {
     activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch (err) {
-    showNotice('Microphone permission denied or no mic found. Allow mic access in browser settings or use Quick Voice Tests.');
+  } catch (_) {
+    showNotice('Microphone permission denied or no mic found.');
     return;
   }
 
@@ -239,10 +663,7 @@ async function startAudioRecorderCapture(buttonEl, labelEl, meterEl, idleText, o
   buttonEl.classList.add('listening');
   labelEl.textContent = 'Recording... Tap to Stop';
 
-  activeRecorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data);
-  };
-
+  activeRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
   activeRecorder.onstop = async () => {
     stopMeter(meterEl);
     activeStream.getTracks().forEach((t) => t.stop());
@@ -257,109 +678,274 @@ async function startAudioRecorderCapture(buttonEl, labelEl, meterEl, idleText, o
       const res = await fetch('/api/voice/transcribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          audioBase64: base64,
-          mimeType: blob.type || 'audio/webm',
-          language: document.getElementById('langSelect').value
-        })
+        body: JSON.stringify({ audioBase64: base64, mimeType: blob.type || 'audio/webm', language: document.getElementById('langSelect').value })
       });
       const data = await res.json();
       labelEl.textContent = idleText;
-      if (data.ok && data.transcript) {
-        onTranscript(data.transcript);
-      } else {
-        showNotice(data.message || 'Could not transcribe audio.');
-      }
+      if (data.ok && data.transcript) onTranscript(data.transcript);
+      else showNotice(data.message || 'Could not transcribe audio.');
     };
     reader.readAsDataURL(blob);
   };
-
   activeRecorder.start();
 }
 
 function startMicCapture(buttonEl, labelEl, meterEl, idleText, onTranscript) {
-  // If cloud key (Wispr/Gemini/OpenAI) is configured, use real MediaRecorder -> /api/voice/transcribe
   if (hasAnyCloudKey() && appState?.settings?.providerMode !== 'local') {
     startAudioRecorderCapture(buttonEl, labelEl, meterEl, idleText, onTranscript);
     return;
   }
-
   if (!SpeechRecognition) {
-    showNotice('Web Speech API is unavailable in this browser. Open <strong>http://localhost:8080</strong> in Chrome/Edge, or add a Gemini/OpenAI/Wispr key in ⚙️ Settings.');
+    showNotice('Web Speech API is unavailable here. Open <strong>http://localhost:8080</strong> in Chrome/Edge or add a Gemini/OpenAI/Wispr key in Settings.');
     return;
   }
-
   const recognition = new SpeechRecognition();
   recognition.lang = document.getElementById('langSelect').value || 'en-IN';
   recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
   buttonEl.classList.add('listening');
   labelEl.textContent = 'Listening... Speak now';
   if (meterEl) meterEl.style.width = '65%';
 
-  recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript;
-    onTranscript(transcript);
-  };
-
+  recognition.onresult = (event) => onTranscript(event.results[0][0].transcript);
   recognition.onerror = (event) => {
     if (event.error === 'network') {
-      showNotice(
-        '<strong>Why "mic error: network" happened:</strong> Embedded preview browsers block Google\'s Web Speech server. ' +
-        'Open <strong>http://localhost:8080</strong> directly in <strong>Google Chrome / Edge</strong>, OR add a <strong>Gemini / OpenAI / Wispr key</strong> in ⚙️ Settings to record &amp; transcribe directly!'
-      );
+      showNotice('Embedded preview blocks Google Web Speech network. Open <strong>http://localhost:8080/app.html</strong> in Chrome/Edge, or add a Gemini/OpenAI/Wispr key in Settings!');
     } else {
-      showNotice(`Mic error (${event.error}). Check browser mic permissions or use Quick Voice Tests.`);
+      showNotice(`Mic error (${event.error}). Check browser mic permissions.`);
     }
   };
-
   recognition.onend = () => {
     buttonEl.classList.remove('listening');
     labelEl.textContent = idleText;
     if (meterEl) meterEl.style.width = '0%';
   };
-
   recognition.start();
 }
 
-// Settings Modal
-function openSettings() {
-  if (!appState) return;
-  document.getElementById('setProviderMode').value = appState.settings.providerMode;
-  document.getElementById('setConfirmThreshold').value = appState.settings.confirmThreshold;
-  document.getElementById('setSpeechRate').value = appState.settings.speechRate;
-  document.getElementById('rateVal').textContent = appState.settings.speechRate;
-  document.getElementById('setRouteTime').value = appState.settings.routeTime;
-
-  const grid = document.getElementById('priceInputsGrid');
-  grid.innerHTML = Object.values(appState.products)
-    .map(
-      (p) => `
-      <label>
-        <span>${p.name} (₹ / ${p.unit})</span>
-        <input type="number" class="price-input" data-pid="${p.id}" value="${p.price}" min="1" />
-      </label>`
-    )
-    .join('');
-
-  document.getElementById('settingsModal').classList.remove('hidden');
-}
-
-document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
-document.getElementById('closeSettingsBtn').addEventListener('click', () => {
-  document.getElementById('settingsModal').classList.add('hidden');
+/* EVENT WIRING */
+document.querySelectorAll('.nav-item[data-page]').forEach((btn) => {
+  btn.addEventListener('click', () => navigateTo(btn.dataset.page));
 });
+document.querySelectorAll('[data-page-jump]').forEach((btn) => {
+  btn.addEventListener('click', () => navigateTo(btn.dataset.pageJump));
+});
+
+document.getElementById('collapseSidebarBtn').addEventListener('click', () => {
+  document.getElementById('appShell').classList.toggle('collapsed');
+});
+document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+  document.getElementById('appShell').classList.toggle('mobile-open');
+});
+
+document.getElementById('notifBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  document.getElementById('notifDropdown').classList.toggle('hidden');
+});
+
+document.getElementById('globalSearch').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  const dd = document.getElementById('searchResults');
+  if (!q || !appState) { dd.classList.add('hidden'); return; }
+  const matches = [];
+  appState.customers.forEach((c) => {
+    if (c.name.toLowerCase().includes(q) || c.flat.toLowerCase().includes(q) || c.lane.toLowerCase().includes(q)) {
+      matches.push(`<div class="dropdown-item" onclick="jumpFromDropdown('customers'); openCustomerDrawer('${c.id}')"><span>👤 Flat ${esc(c.flat)} · ${esc(c.name)}</span><span class="pill pill-blue">${esc(c.lane)}</span></div>`);
+    }
+  });
+  Object.values(appState.products).forEach((p) => {
+    if (p.name.toLowerCase().includes(q)) {
+      matches.push(`<div class="dropdown-item" onclick="jumpFromDropdown('inventory')"><span>🥛 ${esc(p.name)}</span><span class="pill pill-green">₹${p.price}</span></div>`);
+    }
+  });
+  dd.innerHTML = matches.length ? matches.join('') : '<div class="dropdown-item">No matches found</div>';
+  dd.classList.remove('hidden');
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.notif-wrap')) document.getElementById('notifDropdown').classList.add('hidden');
+  if (!e.target.closest('.search-box')) document.getElementById('searchResults').classList.add('hidden');
+});
+
+document.getElementById('customerFilterInput').addEventListener('input', renderCustomersPage);
+document.getElementById('laneFilterSelect').addEventListener('change', renderCustomersPage);
+
+document.getElementById('openAddCustomerBtn').addEventListener('click', () => {
+  document.getElementById('appModalTitle').textContent = 'Add New Household';
+  document.getElementById('appModalBody').innerHTML = `
+    <div class="stack-form">
+      <label>Customer Name <input id="addCustName" type="text" placeholder="e.g. Patel Ji" /></label>
+      <label>Flat / House No <input id="addCustFlat" type="text" placeholder="e.g. 501" /></label>
+      <label>Lane <select id="addCustLane"><option>Lane 1</option><option>Lane 2</option><option>Lane 3</option></select></label>
+      <label>Phone <input id="addCustPhone" type="text" placeholder="+91 98..." /></label>
+      <button class="btn btn-primary" onclick="submitNewCustomer()">Add Household</button>
+    </div>`;
+  document.getElementById('appModal').classList.remove('hidden');
+});
+
+window.submitNewCustomer = async () => {
+  const res = await fetch('/api/customers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: document.getElementById('addCustName').value,
+      flat: document.getElementById('addCustFlat').value,
+      lane: document.getElementById('addCustLane').value,
+      phone: document.getElementById('addCustPhone').value
+    })
+  });
+  const data = await res.json();
+  if (data.ok) { appState = data.state; renderAll(); closeModal('appModal'); }
+};
+
+document.getElementById('openAddProductBtn').addEventListener('click', () => {
+  document.getElementById('appModalTitle').textContent = 'Add Dairy Product';
+  document.getElementById('appModalBody').innerHTML = `
+    <div class="stack-form">
+      <label>Product Name <input id="addProdName" type="text" placeholder="e.g. Cow Ghee (500ml)" /></label>
+      <label>Unit <select id="addProdUnit"><option value="pkt">pkt</option><option value="L">L</option><option value="jar">jar</option></select></label>
+      <label>Price (₹) <input id="addProdPrice" type="number" min="1" value="120" /></label>
+      <label>Initial Stock <input id="addProdStock" type="number" min="0" value="25" /></label>
+      <button class="btn btn-primary" onclick="submitNewProduct()">Add Product</button>
+    </div>`;
+  document.getElementById('appModal').classList.remove('hidden');
+});
+
+window.submitNewProduct = async () => {
+  const res = await fetch('/api/products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: document.getElementById('addProdName').value,
+      unit: document.getElementById('addProdUnit').value,
+      price: Number(document.getElementById('addProdPrice').value),
+      stock: Number(document.getElementById('addProdStock').value)
+    })
+  });
+  const data = await res.json();
+  if (data.ok) { appState = data.state; renderAll(); closeModal('appModal'); }
+};
+
+document.getElementById('addExtraOrderBtn').addEventListener('click', async () => {
+  const custId = document.getElementById('extraCustSelect').value;
+  const prod = appState.products[document.getElementById('extraProdSelect').value];
+  const qty = Number(document.getElementById('extraQtyInput').value) || 1;
+  const day = document.getElementById('extraDaySelect').value;
+  const transcript = `${day === 'today' ? 'Aaj' : 'Kal'} ${qty} ${prod.name} bhejo`;
+  await fetch('/api/voice/customer', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transcript, customerId: custId, confirmed: true })
+  });
+  await fetchState();
+});
+
+document.getElementById('openPaymentModalBtn').addEventListener('click', () => openPaymentModal());
+
+// Voice controls
+document.getElementById('dashMicBtn').addEventListener('click', () => {
+  startMicCapture(document.getElementById('dashMicBtn'), document.getElementById('dashMicLabel'), document.getElementById('dashMeter'), 'Tap & Speak', (text) => {
+    document.getElementById('dashVoiceInput').value = text;
+    sendCustomerTranscript(text, false, 'dashReplyBox');
+  });
+});
+document.getElementById('dashVoiceSend').addEventListener('click', () => sendCustomerTranscript(document.getElementById('dashVoiceInput').value, false, 'dashReplyBox'));
+
+document.getElementById('customerMicBtn').addEventListener('click', () => {
+  startMicCapture(document.getElementById('customerMicBtn'), document.getElementById('customerMicLabel'), document.getElementById('customerMeter'), 'Tap & Speak', (text) => {
+    document.getElementById('customerInput').value = text;
+    sendCustomerTranscript(text, false, 'customerReplyBox');
+  });
+});
+document.getElementById('customerSendBtn').addEventListener('click', () => sendCustomerTranscript(document.getElementById('customerInput').value, false, 'customerReplyBox'));
+
+document.getElementById('vendorMicBtn').addEventListener('click', () => {
+  startMicCapture(document.getElementById('vendorMicBtn'), document.getElementById('vendorMicLabel'), document.getElementById('vendorMeter'), 'Vendor Voice Update', (text) => {
+    document.getElementById('vendorInput').value = text;
+    sendVendorTranscript(text);
+  });
+});
+document.getElementById('vendorSendBtn').addEventListener('click', () => sendVendorTranscript(document.getElementById('vendorInput').value));
+document.getElementById('readRouteBtn').addEventListener('click', () => sendVendorTranscript('Aaj ka route sunao'));
+
+document.querySelectorAll('.chip').forEach((chip) => {
+  chip.addEventListener('click', async () => {
+    const { target, text } = chip.dataset;
+    if (target === 'customer') {
+      document.getElementById('customerInput').value = text;
+      await sendCustomerTranscript(text, false, 'customerReplyBox');
+    } else if (target === 'vendor') {
+      document.getElementById('vendorInput').value = text;
+      await sendVendorTranscript(text);
+    } else if (target === 'ivr') {
+      if (!ivrActive) document.getElementById('ivrCallBtn').click();
+      const res = await fetch('/api/voice/customer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript: text, customerId: appState.activeCustomerId })
+      });
+      const data = await res.json();
+      appState = data.state;
+      renderAll();
+      document.getElementById('ivrTranscriptBox').textContent = data.spokenReply;
+      speakText(data.spokenReply);
+    }
+  });
+});
+
+document.getElementById('customerSelect').addEventListener('change', async (e) => {
+  const res = await fetch('/api/customer/select', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customerId: e.target.value })
+  });
+  appState = await res.json();
+  renderAll();
+});
+
+document.getElementById('langSelect').addEventListener('change', async (e) => {
+  await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: e.target.value }) });
+  await fetchState();
+});
+document.getElementById('dashLangSelect').addEventListener('change', async (e) => {
+  await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: e.target.value }) });
+  await fetchState();
+});
+
+// IVR
+document.getElementById('ivrCallBtn').addEventListener('click', () => {
+  ivrActive = true;
+  document.getElementById('ivrStatus').textContent = 'Connected · 1800-SWAR-MILK';
+  document.getElementById('ivrCallBtn').classList.add('hidden');
+  document.getElementById('ivrSpeakBtn').classList.remove('hidden');
+  document.getElementById('ivrEndBtn').classList.remove('hidden');
+  const greeting = 'SwarDairy mein aapka swagat hai. Aaj ya kal ke doodh ke liye apna order boliye.';
+  document.getElementById('ivrTranscriptBox').textContent = greeting;
+  speakText(greeting);
+});
+document.getElementById('ivrSpeakBtn').addEventListener('click', () => {
+  startMicCapture(document.getElementById('ivrSpeakBtn'), document.getElementById('ivrSpeakBtn'), null, '🎙️ Speak Order', async (text) => {
+    const res = await fetch('/api/voice/customer', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ transcript: text, customerId: appState.activeCustomerId })
+    });
+    const data = await res.json();
+    appState = data.state;
+    renderAll();
+    document.getElementById('ivrTranscriptBox').textContent = data.spokenReply;
+    speakText(data.spokenReply);
+  });
+});
+document.getElementById('ivrEndBtn').addEventListener('click', () => {
+  ivrActive = false;
+  window.speechSynthesis?.cancel();
+  document.getElementById('ivrStatus').textContent = 'Call ended';
+  document.getElementById('ivrCallBtn').classList.remove('hidden');
+  document.getElementById('ivrSpeakBtn').classList.add('hidden');
+  document.getElementById('ivrEndBtn').classList.add('hidden');
+});
+
+// Settings
 document.getElementById('setSpeechRate').addEventListener('input', (e) => {
   document.getElementById('rateVal').textContent = e.target.value;
 });
-
 document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
-  const prices = {};
-  document.querySelectorAll('.price-input').forEach((inp) => {
-    prices[inp.dataset.pid] = Number(inp.value);
-  });
-
   const runtimeKeys = {};
   const w = document.getElementById('setWisprKey').value.trim();
   const g = document.getElementById('setGeminiKey').value.trim();
@@ -372,186 +958,29 @@ document.getElementById('saveSettingsBtn').addEventListener('click', async () =>
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      language: document.getElementById('langSelect').value,
       providerMode: document.getElementById('setProviderMode').value,
       confirmThreshold: Number(document.getElementById('setConfirmThreshold').value),
       speechRate: Number(document.getElementById('setSpeechRate').value),
       routeTime: document.getElementById('setRouteTime').value,
       voiceReplyEnabled: document.getElementById('ttsToggle').checked,
-      runtimeKeys,
-      prices
+      business: {
+        name: document.getElementById('setBizName').value,
+        vendorName: document.getElementById('setVendorName').value,
+        phone: document.getElementById('setBizPhone').value,
+        city: document.getElementById('setBizCity').value,
+        upiId: document.getElementById('setBizUpi').value
+      },
+      runtimeKeys
     })
   });
   const data = await res.json();
-  appState = data.state;
-  renderAll();
-  document.getElementById('settingsModal').classList.add('hidden');
-});
-
-document.getElementById('addCustBtn').addEventListener('click', async () => {
-  const name = document.getElementById('newCustName').value.trim();
-  const flat = document.getElementById('newCustFlat').value.trim();
-  const lane = document.getElementById('newCustLane').value.trim() || 'Lane 1';
-  if (!name || !flat) return;
-  const res = await fetch('/api/customers', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, flat, lane })
-  });
-  const data = await res.json();
-  if (data.ok) {
-    appState = data.state;
-    document.getElementById('newCustName').value = '';
-    document.getElementById('newCustFlat').value = '';
-    document.getElementById('newCustLane').value = '';
-    renderAll();
-  }
-});
-
-// Tab switching
-document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
-  });
-});
-
-document.getElementById('langSelect').addEventListener('change', async (e) => {
-  await fetch('/api/settings', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ language: e.target.value })
-  });
-});
-
-document.getElementById('customerSelect').addEventListener('change', async (e) => {
-  const res = await fetch('/api/customer/select', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ customerId: e.target.value })
-  });
-  appState = await res.json();
-  renderAll();
-});
-
-document.getElementById('customerMicBtn').addEventListener('click', () => {
-  startMicCapture(
-    document.getElementById('customerMicBtn'),
-    document.getElementById('customerMicLabel'),
-    document.getElementById('customerMeter'),
-    'Tap & Speak',
-    (text) => {
-      document.getElementById('customerInput').value = text;
-      sendCustomerTranscript(text);
-    }
-  );
-});
-
-document.getElementById('customerSendBtn').addEventListener('click', () => {
-  const input = document.getElementById('customerInput');
-  sendCustomerTranscript(input.value);
-});
-
-document.getElementById('vendorMicBtn').addEventListener('click', () => {
-  startMicCapture(
-    document.getElementById('vendorMicBtn'),
-    document.getElementById('vendorMicLabel'),
-    document.getElementById('vendorMeter'),
-    'Vendor Voice Update',
-    (text) => {
-      document.getElementById('vendorInput').value = text;
-      sendVendorTranscript(text);
-    }
-  );
-});
-
-document.getElementById('vendorSendBtn').addEventListener('click', () => {
-  const input = document.getElementById('vendorInput');
-  sendVendorTranscript(input.value);
-});
-
-document.getElementById('readRouteBtn').addEventListener('click', () => {
-  sendVendorTranscript('Aaj ka route sunao');
-});
-
-document.querySelectorAll('.chip').forEach((chip) => {
-  chip.addEventListener('click', async () => {
-    const target = chip.dataset.target;
-    const text = chip.dataset.text;
-    if (target === 'customer') {
-      document.getElementById('customerInput').value = text;
-      await sendCustomerTranscript(text);
-    } else if (target === 'vendor') {
-      document.getElementById('vendorInput').value = text;
-      await sendVendorTranscript(text);
-    } else if (target === 'ivr') {
-      if (!ivrActive) document.getElementById('ivrCallBtn').click();
-      document.getElementById('ivrTranscriptBox').textContent = `You said: "${text}"`;
-      const res = await fetch('/api/voice/customer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcript: text, customerId: appState.activeCustomerId })
-      });
-      const data = await res.json();
-      appState = data.state;
-      renderAll();
-      document.getElementById('ivrTranscriptBox').textContent = data.spokenReply;
-      speakText(data.spokenReply);
-    }
-  });
-});
-
-// IVR Call Simulator
-document.getElementById('ivrCallBtn').addEventListener('click', () => {
-  ivrActive = true;
-  document.getElementById('ivrStatus').textContent = 'Connected · 1800-SWAR-MILK';
-  document.getElementById('ivrCallBtn').classList.add('hidden');
-  document.getElementById('ivrSpeakBtn').classList.remove('hidden');
-  document.getElementById('ivrEndBtn').classList.remove('hidden');
-  const greeting = 'SwarDairy mein aapka swagat hai. Aaj ya kal ke doodh ke liye apna order boliye.';
-  document.getElementById('ivrTranscriptBox').textContent = greeting;
-  speakText(greeting);
-});
-
-document.getElementById('ivrSpeakBtn').addEventListener('click', () => {
-  startMicCapture(
-    document.getElementById('ivrSpeakBtn'),
-    document.getElementById('ivrSpeakBtn'),
-    null,
-    '🎙️ Speak Order',
-    async (text) => {
-      document.getElementById('ivrTranscriptBox').textContent = `You said: "${text}"`;
-      const res = await fetch('/api/voice/customer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcript: text, customerId: appState.activeCustomerId })
-      });
-      const data = await res.json();
-      appState = data.state;
-      renderAll();
-      document.getElementById('ivrTranscriptBox').textContent = data.spokenReply;
-      speakText(data.spokenReply);
-    }
-  );
-});
-
-document.getElementById('ivrEndBtn').addEventListener('click', () => {
-  ivrActive = false;
-  window.speechSynthesis?.cancel();
-  document.getElementById('ivrStatus').textContent = 'Call ended';
-  document.getElementById('ivrCallBtn').classList.remove('hidden');
-  document.getElementById('ivrSpeakBtn').classList.add('hidden');
-  document.getElementById('ivrEndBtn').classList.add('hidden');
+  if (data.ok) { appState = data.state; renderAll(); showNotice('Settings saved and applied!'); }
 });
 
 document.getElementById('resetBtn').addEventListener('click', async () => {
   const res = await fetch('/api/reset', { method: 'POST' });
   const data = await res.json();
   appState = data.state;
-  document.getElementById('customerReplyBox').classList.add('hidden');
-  document.getElementById('vendorReplyBox').classList.add('hidden');
   renderAll();
 });
 

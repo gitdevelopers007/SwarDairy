@@ -1,7 +1,8 @@
 const express = require('express');
 const path = require('path');
-const { PRODUCTS, parseCustomerVoice, parseVendorVoice } = require('./src/voiceParser');
+const { parseCustomerVoice, parseVendorVoice } = require('./src/voiceParser');
 const { transcribeAudioCloud, parseCustomerWithLLM } = require('./src/aiProviders');
+const { createSeedState, loadState, saveState } = require('./src/store');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -9,97 +10,7 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-function createInitialState() {
-  return {
-    activeCustomerId: 'c1',
-    products: JSON.parse(JSON.stringify(PRODUCTS)),
-    settings: {
-      language: 'en-IN',
-      autoDetectLanguage: true,
-      speechRate: 1.0,
-      voiceReplyEnabled: true,
-      confirmThreshold: 5,
-      providerMode: 'auto', // 'auto' | 'local' | 'cloud'
-      routeTime: '05:30 AM',
-      runtimeKeys: {
-        WISPR_API_KEY: '',
-        OPENAI_API_KEY: '',
-        GEMINI_API_KEY: ''
-      }
-    },
-    customers: [
-      {
-        id: 'c1',
-        name: 'Sharma Ji',
-        flat: '102',
-        lane: 'Lane 1',
-        language: 'Hinglish',
-        dailyPlan: { productId: 'toned_milk', quantity: 1 },
-        monthlyBill: 1120,
-        cashPaid: 500,
-        todayStatus: 'pending',
-        tomorrowPaused: false,
-        extraOrders: []
-      },
-      {
-        id: 'c2',
-        name: 'Ananya Rao',
-        flat: '204',
-        lane: 'Lane 2',
-        language: 'Telugu / English',
-        dailyPlan: { productId: 'full_cream', quantity: 1 },
-        monthlyBill: 1360,
-        cashPaid: 1000,
-        todayStatus: 'pending',
-        tomorrowPaused: true,
-        extraOrders: [{ day: 'today', productId: 'curd', quantity: 1, price: 35 }]
-      },
-      {
-        id: 'c3',
-        name: 'Meena Aunty',
-        flat: '301',
-        lane: 'Lane 2',
-        language: 'Hindi',
-        dailyPlan: { productId: 'toned_milk', quantity: 0.5 },
-        monthlyBill: 640,
-        cashPaid: 400,
-        todayStatus: 'delivered',
-        tomorrowPaused: false,
-        extraOrders: []
-      },
-      {
-        id: 'c4',
-        name: 'Karthik',
-        flat: '105',
-        lane: 'Lane 1',
-        language: 'Tamil / English',
-        dailyPlan: { productId: 'toned_milk', quantity: 2 },
-        monthlyBill: 1680,
-        cashPaid: 1200,
-        todayStatus: 'pending',
-        tomorrowPaused: false,
-        extraOrders: []
-      },
-      {
-        id: 'c5',
-        name: 'Verma Family',
-        flat: '402',
-        lane: 'Lane 3',
-        language: 'Hindi',
-        dailyPlan: { productId: 'full_cream', quantity: 1.5 },
-        monthlyBill: 1840,
-        cashPaid: 1500,
-        todayStatus: 'pending',
-        tomorrowPaused: false,
-        extraOrders: [{ day: 'today', productId: 'buttermilk', quantity: 2, price: 20 }]
-      }
-    ],
-    voiceLogs: [],
-    undoStack: []
-  };
-}
-
-let state = createInitialState();
+let state = loadState();
 
 function buildRouteSummary() {
   const lanes = {};
@@ -110,7 +21,7 @@ function buildRouteSummary() {
     const bucket = lanes[c.lane];
     if (c.dailyPlan.productId === 'toned_milk') bucket.toned += c.dailyPlan.quantity;
     if (c.dailyPlan.productId === 'full_cream') bucket.fullCream += c.dailyPlan.quantity;
-    for (const ex of c.extraOrders.filter((e) => e.day === 'today')) {
+    for (const ex of (c.extraOrders || []).filter((e) => e.day === 'today')) {
       bucket.extras += ex.quantity;
     }
     if (c.tomorrowPaused) bucket.paused.push(`Flat ${c.flat}`);
@@ -126,6 +37,90 @@ function buildRouteSummary() {
   });
 
   return parts.join('. ') + '.';
+}
+
+function computeAnalytics() {
+  let deliveredCount = 0;
+  let pendingCount = 0;
+  let missedCount = 0;
+  let pausedTomorrow = 0;
+  let totalMonthlyBill = 0;
+  let totalCashPaid = 0;
+  let dailyMilkLiters = 0;
+  let todayRevenue = 0;
+
+  const productMix = {};
+  for (const p of Object.values(state.products)) {
+    productMix[p.id] = { id: p.id, name: p.name, units: 0, revenue: 0 };
+  }
+
+  for (const c of state.customers) {
+    if (c.todayStatus === 'delivered') deliveredCount++;
+    else if (c.todayStatus === 'missed' || c.todayStatus === 'skipped') missedCount++;
+    else pendingCount++;
+
+    if (c.tomorrowPaused) pausedTomorrow++;
+    totalMonthlyBill += c.monthlyBill || 0;
+    totalCashPaid += c.cashPaid || 0;
+
+    const prod = state.products[c.dailyPlan.productId];
+    if (prod) {
+      if (prod.unit === 'L') dailyMilkLiters += c.dailyPlan.quantity;
+      const lineRev = Math.round(c.dailyPlan.quantity * prod.price);
+      todayRevenue += lineRev;
+      productMix[prod.id].units += c.dailyPlan.quantity;
+      productMix[prod.id].revenue += lineRev;
+    }
+
+    for (const ex of (c.extraOrders || []).filter((e) => e.day === 'today')) {
+      const exProd = state.products[ex.productId];
+      const exRev = Math.round(ex.quantity * (ex.price || exProd?.price || 0));
+      todayRevenue += exRev;
+      if (exProd && productMix[exProd.id]) {
+        productMix[exProd.id].units += ex.quantity;
+        productMix[exProd.id].revenue += exRev;
+      }
+    }
+  }
+
+  const totalUdhaar = Math.max(0, totalMonthlyBill - totalCashPaid);
+  const lowStockItems = Object.values(state.products).filter(
+    (p) => p.active !== false && (p.stock || 0) <= (p.lowStockThreshold || 15)
+  );
+
+  // 7-day historical + next-day demand forecast derived from live dailyMilkLiters
+  const baseL = Math.max(4, dailyMilkLiters);
+  const weeklySeries = [
+    { day: 'Thu', liters: +(baseL * 0.9).toFixed(1), revenue: Math.round(todayRevenue * 0.88) },
+    { day: 'Fri', liters: +(baseL * 0.95).toFixed(1), revenue: Math.round(todayRevenue * 0.94) },
+    { day: 'Sat', liters: +(baseL * 1.15).toFixed(1), revenue: Math.round(todayRevenue * 1.18) },
+    { day: 'Sun', liters: +(baseL * 1.25).toFixed(1), revenue: Math.round(todayRevenue * 1.26) },
+    { day: 'Mon', liters: +(baseL * 0.98).toFixed(1), revenue: Math.round(todayRevenue * 0.97) },
+    { day: 'Today', liters: +baseL.toFixed(1), revenue: todayRevenue },
+    {
+      day: 'Tomorrow (Forecast)',
+      liters: +Math.max(1, baseL - pausedTomorrow * 0.8).toFixed(1),
+      revenue: Math.round(todayRevenue * Math.max(0.6, (state.customers.length - pausedTomorrow) / Math.max(1, state.customers.length)))
+    }
+  ];
+
+  return {
+    deliveredCount,
+    pendingCount,
+    missedCount,
+    pausedTomorrow,
+    totalCustomers: state.customers.length,
+    totalMonthlyBill,
+    totalCashPaid,
+    totalUdhaar,
+    todayRevenue,
+    dailyMilkLiters: +dailyMilkLiters.toFixed(1),
+    completionRate: state.customers.length ? Math.round((deliveredCount / state.customers.length) * 100) : 0,
+    lowStockCount: lowStockItems.length,
+    lowStockItems,
+    productMix: Object.values(productMix),
+    weeklySeries
+  };
 }
 
 function getEffectiveKeys() {
@@ -144,11 +139,14 @@ function getPublicState() {
   const usingCloud = state.settings.providerMode !== 'local' && (hasOpenAI || hasGemini || hasWispr);
 
   return {
+    business: state.business,
     products: state.products,
     activeCustomerId: state.activeCustomerId,
     customers: state.customers,
+    payments: (state.payments || []).slice(0, 30),
     routeSummary: buildRouteSummary(),
-    voiceLogs: state.voiceLogs.slice(0, 15),
+    analytics: computeAnalytics(),
+    voiceLogs: (state.voiceLogs || []).slice(0, 20),
     settings: {
       language: state.settings.language,
       autoDetectLanguage: state.settings.autoDetectLanguage,
@@ -192,6 +190,14 @@ app.post('/api/settings', (req, res) => {
   if (['auto', 'local', 'cloud'].includes(body.providerMode)) state.settings.providerMode = body.providerMode;
   if (typeof body.routeTime === 'string' && body.routeTime.trim()) state.settings.routeTime = body.routeTime.trim();
 
+  if (body.business && typeof body.business === 'object') {
+    for (const field of ['name', 'vendorName', 'phone', 'city', 'upiId']) {
+      if (typeof body.business[field] === 'string' && body.business[field].trim()) {
+        state.business[field] = body.business[field].trim();
+      }
+    }
+  }
+
   if (body.runtimeKeys && typeof body.runtimeKeys === 'object') {
     for (const k of ['WISPR_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY']) {
       if (typeof body.runtimeKeys[k] === 'string') {
@@ -209,11 +215,12 @@ app.post('/api/settings', (req, res) => {
     }
   }
 
+  saveState(state);
   res.json({ ok: true, state: getPublicState() });
 });
 
 app.post('/api/customers', (req, res) => {
-  const { name, flat, lane, productId, quantity } = req.body || {};
+  const { name, flat, lane, phone, address, preferences, productId, quantity } = req.body || {};
   if (!name || !flat) {
     return res.status(400).json({ ok: false, error: 'Name and Flat are required' });
   }
@@ -222,7 +229,11 @@ app.post('/api/customers', (req, res) => {
     name: String(name).trim(),
     flat: String(flat).trim(),
     lane: String(lane || 'Lane 1').trim(),
+    phone: String(phone || '+91 98000 00000').trim(),
+    address: String(address || `Flat ${flat}, ${lane || 'Lane 1'}`).trim(),
+    preferences: String(preferences || 'Morning doorstep delivery').trim(),
     language: state.settings.language,
+    joinedDate: new Date().toISOString().slice(0, 10),
     dailyPlan: {
       productId: state.products[productId] ? productId : 'toned_milk',
       quantity: Math.max(0.5, Number(quantity) || 1)
@@ -235,15 +246,118 @@ app.post('/api/customers', (req, res) => {
   };
   state.customers.push(newCustomer);
   state.activeCustomerId = newCustomer.id;
-  res.json({ ok: true, state: getPublicState() });
+  saveState(state);
+  res.json({ ok: true, customer: newCustomer, state: getPublicState() });
+});
+
+app.patch('/api/customers/:id', (req, res) => {
+  const customer = state.customers.find((c) => c.id === req.params.id);
+  if (!customer) return res.status(404).json({ ok: false, error: 'Customer not found' });
+
+  const { name, flat, lane, phone, address, preferences, productId, quantity, tomorrowPaused, todayStatus } = req.body || {};
+  if (typeof name === 'string' && name.trim()) customer.name = name.trim();
+  if (typeof flat === 'string' && flat.trim()) customer.flat = flat.trim();
+  if (typeof lane === 'string' && lane.trim()) customer.lane = lane.trim();
+  if (typeof phone === 'string') customer.phone = phone.trim();
+  if (typeof address === 'string') customer.address = address.trim();
+  if (typeof preferences === 'string') customer.preferences = preferences.trim();
+  if (typeof tomorrowPaused === 'boolean') customer.tomorrowPaused = tomorrowPaused;
+  if (['pending', 'delivered', 'missed', 'skipped'].includes(todayStatus)) customer.todayStatus = todayStatus;
+  if (productId && state.products[productId]) customer.dailyPlan.productId = productId;
+  if (quantity !== undefined && Number(quantity) > 0) customer.dailyPlan.quantity = Number(quantity);
+
+  saveState(state);
+  res.json({ ok: true, customer, state: getPublicState() });
 });
 
 app.post('/api/customer/select', (req, res) => {
   const { customerId } = req.body || {};
   if (state.customers.some((c) => c.id === customerId)) {
     state.activeCustomerId = customerId;
+    saveState(state);
   }
   res.json(getPublicState());
+});
+
+app.post('/api/payments', (req, res) => {
+  const { customerId, amount, method = 'Cash', note = '' } = req.body || {};
+  const customer = state.customers.find((c) => c.id === customerId);
+  const amt = Number(amount);
+  if (!customer || !(amt > 0)) {
+    return res.status(400).json({ ok: false, error: 'Valid customer and positive amount required' });
+  }
+  customer.cashPaid = (customer.cashPaid || 0) + amt;
+  const payment = {
+    id: `pay_${Date.now()}`,
+    customerId: customer.id,
+    customerName: customer.name,
+    flat: customer.flat,
+    amount: amt,
+    method: method === 'UPI' ? 'UPI' : 'Cash',
+    note: String(note || `${method} collection`).trim(),
+    timestamp: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  };
+  state.payments = state.payments || [];
+  state.payments.unshift(payment);
+  saveState(state);
+  res.json({ ok: true, payment, state: getPublicState() });
+});
+
+app.post('/api/products', (req, res) => {
+  const { name, unit = 'pkt', price, stock = 30, category = 'Dairy' } = req.body || {};
+  if (!name || !(Number(price) > 0)) {
+    return res.status(400).json({ ok: false, error: 'Product name and valid price required' });
+  }
+  const id = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' + Date.now().toString().slice(-3);
+  state.products[id] = {
+    id,
+    name: String(name).trim(),
+    unit,
+    price: Number(price),
+    category,
+    stock: Math.max(0, Number(stock) || 0),
+    lowStockThreshold: 10,
+    active: true,
+    aliases: [String(name).toLowerCase().trim()]
+  };
+  saveState(state);
+  res.json({ ok: true, product: state.products[id], state: getPublicState() });
+});
+
+app.patch('/api/products/:id', (req, res) => {
+  const prod = state.products[req.params.id];
+  if (!prod) return res.status(404).json({ ok: false, error: 'Product not found' });
+  const { price, stock, active } = req.body || {};
+  if (price !== undefined && Number(price) > 0) prod.price = Number(price);
+  if (stock !== undefined && Number(stock) >= 0) prod.stock = Number(stock);
+  if (typeof active === 'boolean') prod.active = active;
+  saveState(state);
+  res.json({ ok: true, product: prod, state: getPublicState() });
+});
+
+app.post('/api/delivery/status', (req, res) => {
+  const { customerId, status, cashPaid } = req.body || {};
+  const customer = state.customers.find((c) => c.id === customerId);
+  if (!customer) return res.status(404).json({ ok: false, error: 'Customer not found' });
+  if (['pending', 'delivered', 'missed', 'skipped'].includes(status)) {
+    customer.todayStatus = status;
+  }
+  if (Number(cashPaid) > 0) {
+    customer.cashPaid += Number(cashPaid);
+    state.payments = state.payments || [];
+    state.payments.unshift({
+      id: `pay_${Date.now()}`,
+      customerId: customer.id,
+      customerName: customer.name,
+      flat: customer.flat,
+      amount: Number(cashPaid),
+      method: 'Cash',
+      note: 'Morning route collection',
+      timestamp: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+    });
+  }
+  saveState(state);
+  res.json({ ok: true, state: getPublicState() });
 });
 
 app.post('/api/voice/transcribe', async (req, res) => {
@@ -294,6 +408,7 @@ app.post('/api/voice/customer', async (req, res) => {
       status: 'retry',
       timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
     });
+    saveState(state);
     return res.json({ ok: false, spokenReply: parsed.spokenReply, state: getPublicState() });
   }
 
@@ -360,6 +475,7 @@ app.post('/api/voice/customer', async (req, res) => {
     timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
   });
 
+  saveState(state);
   res.json({
     ok: true,
     undoId,
@@ -383,6 +499,7 @@ app.post('/api/voice/vendor', (req, res) => {
       status: 'retry',
       timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
     });
+    saveState(state);
     return res.json({ ok: false, spokenReply: parsed.spokenReply, state: getPublicState() });
   }
 
@@ -397,6 +514,7 @@ app.post('/api/voice/vendor', (req, res) => {
       status: 'success',
       timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
     });
+    saveState(state);
     return res.json({ ok: true, spokenReply: summary, state: getPublicState() });
   }
 
@@ -420,6 +538,17 @@ app.post('/api/voice/vendor', (req, res) => {
     customer.todayStatus = 'delivered';
     if (parsed.cashPaid > 0) {
       customer.cashPaid += parsed.cashPaid;
+      state.payments = state.payments || [];
+      state.payments.unshift({
+        id: `pay_${Date.now()}`,
+        customerId: customer.id,
+        customerName: customer.name,
+        flat: customer.flat,
+        amount: parsed.cashPaid,
+        method: 'Cash',
+        note: 'Voice delivery cash',
+        timestamp: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+      });
       const remaining = Math.max(0, customer.monthlyBill - customer.cashPaid);
       spokenReply = `Flat ${customer.flat} delivered, ₹${parsed.cashPaid} cash jama hua. Baaki udhaar: ₹${remaining}.`;
     } else {
@@ -437,6 +566,7 @@ app.post('/api/voice/vendor', (req, res) => {
     timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
   });
 
+  saveState(state);
   res.json({
     ok: true,
     undoId,
@@ -462,11 +592,13 @@ app.post('/api/undo/:id', (req, res) => {
     status: 'success',
     timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
   });
+  saveState(state);
   res.json({ ok: true, spokenReply: 'Pichla action undo kar diya gaya hai.', state: getPublicState() });
 });
 
 app.post('/api/reset', (_req, res) => {
-  state = createInitialState();
+  state = createSeedState();
+  saveState(state);
   res.json({ ok: true, state: getPublicState() });
 });
 
