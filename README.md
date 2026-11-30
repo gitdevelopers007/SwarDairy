@@ -20,6 +20,7 @@ Unlike closed D2C milk apps that sell only their own private-label inventory, **
 
 ## Key Features Implemented
 
+
 ### 1. Post-Intro 12-Language Onboarding & Full-Site Localization
 - **Intro → Language Selector Flow:** Completing the interactive scroll story (`public/intro.html`) automatically opens a **Choose Your Language** pop-up modal (`public/index.html`) displaying all 12 supported languages with native greetings and live phrase previews.
 - **Dynamic Whole-App Switching (`public/i18n.js`):** Selecting any language immediately translates the entire interface—navigation, Voice Command Center, quick test chips, Quick Catalog items, household ledger labels, IVR guide, Vendor Route KPIs, filter pills, spoken route summaries, `SpeechRecognition` input locale, and `speechSynthesis` reply voice—and persists across reloads.
