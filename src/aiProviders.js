@@ -3,6 +3,8 @@
  * If no keys are configured, SwarDairy gracefully falls back to Browser Web Speech + Built-in NLP.
  */
 
+const { getTemplate } = require('./replyFormatter');
+
 async function transcribeAudioCloud({ audioBase64, mimeType = 'audio/webm', language = 'en-IN', keys = {} }) {
   const wisprKey = keys.WISPR_API_KEY || process.env.WISPR_API_KEY;
   const openaiKey = keys.OPENAI_API_KEY || process.env.OPENAI_API_KEY;
@@ -86,7 +88,7 @@ async function transcribeAudioCloud({ audioBase64, mimeType = 'audio/webm', lang
   };
 }
 
-async function parseCustomerWithLLM({ transcript, products, confirmThreshold = 5, keys = {} }) {
+async function parseCustomerWithLLM({ transcript, products, confirmThreshold = 5, language = 'en-IN', keys = {} }) {
   const geminiKey = keys.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
   const openaiKey = keys.OPENAI_API_KEY || process.env.OPENAI_API_KEY;
 
@@ -111,7 +113,7 @@ Products: ${Object.values(products).map((p) => `${p.id} (${p.name})`).join(', ')
         const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         const parsed = JSON.parse(raw);
         if (parsed && parsed.understood && Array.isArray(parsed.actions) && parsed.actions.length) {
-          return enrichLLMActions(parsed, products, confirmThreshold, 'Gemini LLM');
+          return enrichLLMActions(parsed, products, confirmThreshold, 'Gemini LLM', language);
         }
       }
     } catch (_) {
@@ -140,7 +142,7 @@ Products: ${Object.values(products).map((p) => `${p.id} (${p.name})`).join(', ')
         const data = await resp.json();
         const parsed = JSON.parse(data?.choices?.[0]?.message?.content || '{}');
         if (parsed && parsed.understood && Array.isArray(parsed.actions) && parsed.actions.length) {
-          return enrichLLMActions(parsed, products, confirmThreshold, 'OpenAI LLM');
+          return enrichLLMActions(parsed, products, confirmThreshold, 'OpenAI LLM', language);
         }
       }
     } catch (_) {
@@ -151,7 +153,8 @@ Products: ${Object.values(products).map((p) => `${p.id} (${p.name})`).join(', ')
   return null;
 }
 
-function enrichLLMActions(parsed, products, confirmThreshold, provider) {
+function enrichLLMActions(parsed, products, confirmThreshold, provider, language = 'en-IN') {
+  const t = getTemplate(language);
   const actions = parsed.actions.map((a) => {
     const prod = products[a.productId] || products.toned_milk;
     return {
@@ -165,12 +168,13 @@ function enrichLLMActions(parsed, products, confirmThreshold, provider) {
     };
   });
   const large = actions.find((a) => a.type !== 'check_bill' && a.quantity > confirmThreshold);
+  const dayLabel = large ? (large.day === 'today' ? t.todayWord : t.tomorrowWord) : '';
   return {
     understood: true,
     provider,
     needsConfirmation: Boolean(large),
     confirmationPrompt: large
-      ? `Kya aapne ${large.day === 'today' ? 'aaj' : 'kal'} ke liye ${large.quantity} ${large.unit} ${large.productName} bola? Haan ya Naa boliye.`
+      ? t.confirmLarge(dayLabel, large.quantity, large.unit, large.productName)
       : undefined,
     actions
   };

@@ -328,7 +328,8 @@ h3{font-size:clamp(20px,2.2vw,28px);line-height:1.15}
   function enterWorkspace(e) {
     if (e) e.preventDefault();
     localStorage.setItem('swardairy_intro_seen', '1');
-    window.location.href = './index.html';
+    localStorage.setItem('swardairy_prompt_lang', '1');
+    window.location.href = './index.html?chooseLang=1';
   }
 
   skip.addEventListener('click', enterWorkspace);

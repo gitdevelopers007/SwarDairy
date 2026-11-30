@@ -581,6 +581,79 @@ select:focus, input:focus {
 @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
 .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
 
+/* Language Selection Pop-up Modal */
+.btn-lang-pill {
+  background: var(--sky);
+  border-color: var(--sky-border);
+  color: var(--primary-dark);
+}
+.lang-modal-card { max-width: 780px; }
+.lang-modal-header { align-items: flex-start; background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%); }
+.lang-modal-sub { margin: 6px 0 0; font-size: 0.86rem; color: var(--muted); max-width: 580px; }
+.lang-modal-body { gap: 14px; }
+.lang-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 720px) { .lang-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 440px) { .lang-card-grid { grid-template-columns: 1fr; } }
+.lang-card {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.lang-card:hover {
+  border-color: var(--sky-border);
+  background: var(--surface-soft);
+  transform: translateY(-2px);
+}
+.lang-card.selected {
+  border-color: var(--primary);
+  background: var(--sky);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+.lang-greeting {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+.lang-native {
+  font-family: var(--display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.lang-english {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.lang-preview-bar {
+  flex: 1;
+  min-width: 220px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: var(--sky);
+  border: 1px solid var(--sky-border);
+  color: var(--primary-dark);
+  font-size: 0.82rem;
+}
+.lang-modal-footer {
+  background: var(--surface-soft);
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.btn-lang-confirm { padding: 11px 22px; font-size: 0.94rem; flex-shrink: 0; }
+
 /* Toast */
 .toast-container {
   position: fixed; right: 20px; bottom: 20px; z-index: 120;
