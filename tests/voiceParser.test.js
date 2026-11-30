@@ -43,4 +43,14 @@ assert.strictEqual(missed.understood, true);
 assert.strictEqual(missed.type, 'mark_missed');
 assert.strictEqual(missed.flat, '105');
 
+// 6. Native Hindi Unicode multi-intent
+const hindi = parseCustomerVoice('कल सुबह 1 दूध बंद करो और आज 2 दही भेजो');
+assert.strictEqual(hindi.understood, true);
+assert.strictEqual(hindi.actions.length, 2);
+assert.strictEqual(hindi.actions[0].type, 'pause');
+assert.strictEqual(hindi.actions[0].day, 'tomorrow');
+assert.strictEqual(hindi.actions[1].type, 'add_once');
+assert.strictEqual(hindi.actions[1].productId, 'curd');
+assert.strictEqual(hindi.actions[1].quantity, 2);
+
 console.log('All SwarDairy voiceParser tests passed!');

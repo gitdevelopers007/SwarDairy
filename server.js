@@ -101,31 +101,56 @@ function createInitialState() {
 
 let state = createInitialState();
 
-function buildRouteSummary() {
+function buildRouteData() {
   const lanes = {};
   for (const c of state.customers) {
     if (!lanes[c.lane]) {
-      lanes[c.lane] = { lane: c.lane, toned: 0, fullCream: 0, extras: 0, paused: [] };
+      lanes[c.lane] = {
+        lane: c.lane,
+        toned: 0,
+        fullCream: 0,
+        extras: 0,
+        paused: [],
+        totalCustomers: 0,
+        deliveredCount: 0,
+        pendingCount: 0,
+        missedCount: 0
+      };
     }
     const bucket = lanes[c.lane];
-    if (c.dailyPlan.productId === 'toned_milk') bucket.toned += c.dailyPlan.quantity;
-    if (c.dailyPlan.productId === 'full_cream') bucket.fullCream += c.dailyPlan.quantity;
+    bucket.totalCustomers += 1;
+    if (c.todayStatus === 'delivered') bucket.deliveredCount += 1;
+    else if (c.todayStatus === 'missed') bucket.missedCount += 1;
+    else if (c.todayStatus === 'pending') bucket.pendingCount += 1;
+
+    if (c.todayStatus !== 'skipped') {
+      if (c.dailyPlan.productId === 'toned_milk') bucket.toned += c.dailyPlan.quantity;
+      if (c.dailyPlan.productId === 'full_cream') bucket.fullCream += c.dailyPlan.quantity;
+    }
     for (const ex of c.extraOrders.filter((e) => e.day === 'today')) {
       bucket.extras += ex.quantity;
     }
     if (c.tomorrowPaused) bucket.paused.push(`Flat ${c.flat}`);
   }
 
-  const parts = Object.values(lanes).map((l) => {
+  const laneBreakdown = Object.values(lanes);
+  const parts = laneBreakdown.map((l) => {
     const items = [];
     if (l.toned) items.push(`${l.toned} liter toned`);
     if (l.fullCream) items.push(`${l.fullCream} liter full cream`);
-    if (l.extras) items.push(`${l.extras} extra packets`);
+    if (l.extras) items.push(`${l.extras} extra ${l.extras === 1 ? 'packet' : 'packets'}`);
     const pausedNote = l.paused.length ? `, ${l.paused.join(', ')} paused for tomorrow` : '';
-    return `${l.lane}: ${items.join(', ')}${pausedNote}`;
+    return `${l.lane}: ${items.join(', ') || 'no milk scheduled'}${pausedNote}`;
   });
 
-  return parts.join('. ') + '.';
+  return {
+    routeSummary: parts.join('. ') + '.',
+    laneBreakdown
+  };
+}
+
+function buildRouteSummary() {
+  return buildRouteData().routeSummary;
 }
 
 function getEffectiveKeys() {
@@ -142,13 +167,15 @@ function getPublicState() {
   const hasGemini = Boolean(keys.GEMINI_API_KEY.trim());
   const hasWispr = Boolean(keys.WISPR_API_KEY.trim());
   const usingCloud = state.settings.providerMode !== 'local' && (hasOpenAI || hasGemini || hasWispr);
+  const { routeSummary, laneBreakdown } = buildRouteData();
 
   return {
     products: state.products,
     activeCustomerId: state.activeCustomerId,
     customers: state.customers,
-    routeSummary: buildRouteSummary(),
-    voiceLogs: state.voiceLogs.slice(0, 15),
+    routeSummary,
+    laneBreakdown,
+    voiceLogs: state.voiceLogs.slice(0, 30),
     settings: {
       language: state.settings.language,
       autoDetectLanguage: state.settings.autoDetectLanguage,
@@ -440,6 +467,8 @@ app.post('/api/voice/vendor', (req, res) => {
   res.json({
     ok: true,
     undoId,
+    updatedCustomerId: customer.id,
+    updatedFlat: customer.flat,
     spokenReply,
     state: getPublicState()
   });

@@ -12,39 +12,56 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="logo-badge">🥛</div>
+      <div class="logo-badge" aria-hidden="true">🥛</div>
       <div>
-        <h1>SwarDairy</h1>
+        <div class="brand-row">
+          <h1>SwarDairy</h1>
+          <span class="brand-tag">VOICE OS</span>
+        </div>
         <p class="subtitle">Voice-First Daily Milk &amp; Local Vendor Route</p>
       </div>
     </div>
+
     <div class="topbar-actions">
-      <span id="engineBadge" class="pill pill-green">Built-in 12-Language NLP</span>
-      <label class="toggle-wrap" title="Speak replies aloud">
+      <span id="engineBadge" class="pill pill-blue">Built-in 12-Language NLP</span>
+      <label class="toggle-chip" title="Speak replies aloud">
         <input type="checkbox" id="ttsToggle" checked />
         <span>🔊 Voice Reply</span>
       </label>
       <a href="/intro.html" class="btn btn-ghost" style="text-decoration:none;">✨ Intro</a>
-      <button id="openSettingsBtn" class="btn btn-ghost">⚙️ Settings</button>
-      <button id="resetBtn" class="btn btn-ghost">Reset Demo</button>
+      <button id="openSettingsBtn" class="btn btn-ghost" type="button">⚙️ Settings</button>
+      <button id="resetBtn" class="btn btn-ghost" type="button">↺ Reset</button>
     </div>
   </header>
 
-  <div id="micNoticeBanner" class="notice-banner hidden"></div>
+  <div id="micNoticeBanner" class="notice-banner hidden" role="status"></div>
 
-  <nav class="mode-tabs" role="tablist">
-    <button class="tab-btn active" data-tab="customer">🎙️ Customer Voice</button>
-    <button class="tab-btn" data-tab="ivr">📞 IVR Call-to-Book (Gas Style)</button>
-    <button class="tab-btn" data-tab="vendor">🛵 Vendor Morning Route</button>
-  </nav>
+  <div class="tabs-shell">
+    <nav class="mode-tabs" role="tablist" aria-label="SwarDairy Modes">
+      <button class="tab-btn active" data-tab="customer" role="tab" aria-selected="true">
+        <span>🎙️ Customer Voice</span>
+      </button>
+      <button class="tab-btn" data-tab="ivr" role="tab" aria-selected="false">
+        <span>📞 IVR Call-to-Book</span>
+        <span class="tab-badge">1800-SWAR</span>
+      </button>
+      <button class="tab-btn" data-tab="vendor" role="tab" aria-selected="false">
+        <span>🛵 Vendor Route</span>
+        <span id="vendorPendingBadge" class="tab-badge">0 pending</span>
+      </button>
+    </nav>
+  </div>
 
   <main class="container">
     <!-- TAB 1: CUSTOMER VOICE -->
     <section id="tab-customer" class="tab-panel active">
       <div class="grid-2">
-        <div class="card">
+        <div class="card card-elevated">
           <div class="card-header">
-            <h2>Speak Your Daily Milk Change</h2>
+            <div>
+              <span class="section-eyebrow">VOICE COMMAND CENTER</span>
+              <h2>Speak Your Daily Milk Change</h2>
+            </div>
             <div class="controls-inline">
               <select id="customerSelect" aria-label="Select Household"></select>
               <select id="langSelect" aria-label="Voice Language">
@@ -64,35 +81,69 @@
             </div>
           </div>
 
-          <div class="mic-stage">
-            <button id="customerMicBtn" class="mic-btn" type="button">
-              <span class="mic-icon">🎙️</span>
-              <span id="customerMicLabel">Tap &amp; Speak</span>
-            </button>
-            <div class="meter-wrap"><div id="customerMeter" class="meter-bar"></div></div>
+          <div id="customerMicStage" class="mic-stage">
+            <div class="voice-status-row">
+              <span id="customerVoiceState" class="status-dot-pill">Ready to listen</span>
+              <button id="customerStopTtsBtn" class="btn-mini hidden" type="button">⏹ Stop Voice</button>
+            </div>
+
+            <div class="voice-orb-wrap" id="customerOrbWrap">
+              <span class="voice-ring voice-ring-1"></span>
+              <span class="voice-ring voice-ring-2"></span>
+              <button id="customerMicBtn" class="mic-btn" type="button">
+                <span class="mic-icon">🎙️</span>
+                <span id="customerMicLabel">Tap &amp; Speak</span>
+              </button>
+            </div>
+
+            <div class="eq-bars" id="customerEq" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+
+            <div id="customerLiveTranscript" class="live-transcript hidden"></div>
+
             <p class="hint">Supports 12 Indian languages &amp; code-switching: <em>"Kal subah 1L toned pause karo, aaj 2 dahi bhejo"</em></p>
           </div>
 
           <div class="manual-row">
-            <input id="customerInput" type="text" placeholder="Type or dictate with Wispr Flow..." />
-            <button id="customerSendBtn" class="btn btn-primary">Send</button>
+            <input id="customerInput" type="text" placeholder="Type or dictate with Wispr Flow, then press Enter..." />
+            <button id="customerSendBtn" class="btn btn-primary" type="button">Send</button>
           </div>
 
           <div class="chips-wrap">
-            <span class="chips-label">Quick voice tests:</span>
-            <button class="chip" data-target="customer" data-text="Kal subah 1 liter toned milk pause karo, aur aaj shaam 2 packet dahi bhejo">Multi-intent Hinglish</button>
-            <button class="chip" data-target="customer" data-text="Repu morning 1 liter paalu aapu, ivvala 2 perugu pampu">Telugu (Tenglish)</button>
-            <button class="chip" data-target="customer" data-text="Mera monthly bill kitna hua?">Check Udhaar Bill</button>
-            <button class="chip" data-target="customer" data-text="Kal 10 liter full cream milk bhejo">Safety Check</button>
+            <span class="chips-label">Try saying:</span>
+            <button class="chip" data-target="customer" data-text="Kal subah 1 liter toned milk pause karo, aur aaj shaam 2 packet dahi bhejo">⏸️ + 🥣 Multi-intent</button>
+            <button class="chip" data-target="customer" data-text="Repu morning 1 liter paalu aapu, ivvala 2 perugu pampu">🗣️ Telugu</button>
+            <button class="chip" data-target="customer" data-text="Mera monthly bill kitna hua?">💰 Check Udhaar</button>
+            <button class="chip" data-target="customer" data-text="Kal 10 liter full cream milk bhejo">🛡️ Safety Check (&gt;5L)</button>
           </div>
 
-          <div id="customerReplyBox" class="reply-box hidden"></div>
+          <div id="customerReplyBox" class="reply-box hidden" aria-live="polite"></div>
+
+          <div class="catalog-strip">
+            <div class="catalog-head">
+              <span class="section-eyebrow">QUICK CATALOG · TAP TO ADD TODAY</span>
+              <span class="check-sub">Triggers full voice confirmation + Undo</span>
+            </div>
+            <div id="quickCatalogGrid" class="catalog-grid"></div>
+          </div>
         </div>
 
         <div class="card">
-          <h2>Household Plan &amp; Monthly Udhaar</h2>
+          <div class="card-header">
+            <div>
+              <span class="section-eyebrow">LIVE HOUSEHOLD ACCOUNT</span>
+              <h2>Plan &amp; Monthly Udhaar</h2>
+            </div>
+            <span id="activeFlatBadge" class="pill pill-blue mono">Flat 102</span>
+          </div>
+
           <div id="customerCardDetail"></div>
-          <h3 class="section-title">Recent Voice Activity</h3>
+
+          <div class="timeline-head">
+            <h3 class="section-title">Voice Activity Timeline</h3>
+            <span id="logCountBadge" class="pill pill-slate mono">0 events</span>
+          </div>
           <div id="customerLogs" class="log-list"></div>
         </div>
       </div>
@@ -100,70 +151,145 @@
 
     <!-- TAB 2: IVR CALL TO BOOK -->
     <section id="tab-ivr" class="tab-panel">
-      <div class="ivr-wrapper">
+      <div class="ivr-layout">
         <div class="phone-mockup">
+          <div class="phone-notch"></div>
           <div class="phone-top">
             <span class="badge-ivr">TOLL-FREE VOICE BOOKING</span>
             <h2>1800-SWAR-MILK</h2>
-            <p id="ivrStatus">Ready to call (No smartphone app needed)</p>
+            <div class="ivr-meta-row">
+              <span id="ivrStatus">Ready to call · Any phone</span>
+              <span id="ivrTimer" class="ivr-timer mono">00:00</span>
+            </div>
           </div>
 
-          <div class="ivr-screen">
-            <div id="ivrTranscriptBox" class="ivr-bubble">
-              Tap <strong>Call SwarDairy IVR</strong> to book or pause tomorrow's milk just like LPG gas booking.
+          <div class="ivr-wave" id="ivrWave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="ivr-screen" id="ivrScreen">
+            <div id="ivrTranscriptBox" class="ivr-chat">
+              <div class="ivr-msg ivr-msg-bot">
+                Tap <strong>Call SwarDairy IVR</strong> to book, pause, or check your milk bill by voice—just like LPG gas booking.
+              </div>
             </div>
           </div>
 
           <div class="ivr-controls">
-            <button id="ivrCallBtn" class="btn btn-call">📞 Call SwarDairy IVR</button>
-            <button id="ivrSpeakBtn" class="btn btn-primary hidden">🎙️ Speak Order</button>
-            <button id="ivrEndBtn" class="btn btn-danger hidden">End Call</button>
+            <button id="ivrCallBtn" class="btn btn-call" type="button">📞 Call SwarDairy IVR</button>
+            <button id="ivrSpeakBtn" class="btn btn-ivr-mic hidden" type="button">🎙️ Speak Order</button>
+            <button id="ivrEndBtn" class="btn btn-danger hidden" type="button">End Call</button>
           </div>
 
           <div class="ivr-quick">
-            <button class="chip" data-target="ivr" data-text="Kal subah 1 liter full cream bhejo">Say: "Kal 1L full cream bhejo"</button>
-            <button class="chip" data-target="ivr" data-text="Kal subah doodh mat bhejna">Say: "Kal doodh mat bhejna"</button>
+            <span class="ivr-quick-label">Quick voice prompts on call:</span>
+            <button class="chip" data-target="ivr" data-text="Kal subah 1 liter full cream bhejo">“Kal subah 1 liter full cream bhejo”</button>
+            <button class="chip" data-target="ivr" data-text="Kal subah doodh mat bhejna">“Kal subah doodh mat bhejna”</button>
+            <button class="chip" data-target="ivr" data-text="Mera monthly bill kitna hua?">“Mera monthly bill kitna hua?”</button>
           </div>
         </div>
+
+        <aside class="card ivr-guide-card">
+          <span class="section-eyebrow">FEATURE-PHONE ACCESSIBILITY</span>
+          <h2>LPG-Style Voice Booking</h2>
+          <p class="hint-left">Households without a smartphone app call a toll-free number, speak naturally in their language, and hear instant confirmation.</p>
+
+          <div class="ivr-steps">
+            <div class="ivr-step-item">
+              <span class="step-pill">01</span>
+              <div>
+                <strong>Caller ID Recognition</strong>
+                <p>Auto-maps to active household (<span id="ivrCallerLabel" class="mono">Sharma Ji · Flat 102</span>).</p>
+              </div>
+            </div>
+            <div class="ivr-step-item">
+              <span class="step-pill">02</span>
+              <div>
+                <strong>Hands-Free Multi-Turn Flow</strong>
+                <p>Ask for pauses, extras, or bill balance—and confirm large orders (&gt;5L) by saying <em>"Haan"</em> or <em>"Naa"</em>.</p>
+              </div>
+            </div>
+            <div class="ivr-step-item">
+              <span class="step-pill">03</span>
+              <div>
+                <strong>Instant Vendor Sync</strong>
+                <p>Updates the 5:30 AM vendor route checklist and monthly udhaar balance in real time.</p>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
 
     <!-- TAB 3: VENDOR ROUTE -->
     <section id="tab-vendor" class="tab-panel">
+      <div class="kpi-strip" id="vendorKpiStrip"></div>
+
       <div class="grid-2">
-        <div class="card">
+        <div class="card card-elevated">
           <div class="card-header">
-            <h2><span id="routeTimeTitle">05:30 AM</span> Hands-Free Route</h2>
-            <button id="readRouteBtn" class="btn btn-primary">🔊 Read Route Aloud</button>
+            <div>
+              <span class="section-eyebrow">HANDS-FREE DISPATCH</span>
+              <h2><span id="routeTimeTitle">05:30 AM</span> Morning Route</h2>
+            </div>
+            <button id="readRouteBtn" class="btn btn-primary" type="button">🔊 Read Route Aloud</button>
           </div>
 
+          <div id="laneSummaryGrid" class="lane-cards"></div>
           <div id="routeSummaryBox" class="summary-box"></div>
 
-          <div class="mic-stage compact">
-            <button id="vendorMicBtn" class="mic-btn vendor-mic" type="button">
-              <span class="mic-icon">🎙️</span>
-              <span id="vendorMicLabel">Vendor Voice Update</span>
-            </button>
-            <div class="meter-wrap"><div id="vendorMeter" class="meter-bar"></div></div>
+          <div id="vendorMicStage" class="mic-stage compact">
+            <div class="voice-status-row">
+              <span id="vendorVoiceState" class="status-dot-pill">Ready for route update</span>
+              <button id="vendorStopTtsBtn" class="btn-mini hidden" type="button">⏹ Stop Voice</button>
+            </div>
+
+            <div class="voice-orb-wrap" id="vendorOrbWrap">
+              <span class="voice-ring voice-ring-1"></span>
+              <span class="voice-ring voice-ring-2"></span>
+              <button id="vendorMicBtn" class="mic-btn" type="button">
+                <span class="mic-icon">🎙️</span>
+                <span id="vendorMicLabel">Vendor Voice Update</span>
+              </button>
+            </div>
+
+            <div class="eq-bars" id="vendorEq" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+
+            <div id="vendorLiveTranscript" class="live-transcript hidden"></div>
+
             <p class="hint">Say: <em>"Flat 102 delivered, 60 rupees cash"</em> or <em>"Flat 105 not home"</em></p>
           </div>
 
           <div class="manual-row">
-            <input id="vendorInput" type="text" placeholder="Type or dictate vendor update..." />
-            <button id="vendorSendBtn" class="btn btn-primary">Update</button>
+            <input id="vendorInput" type="text" placeholder="Type or dictate vendor update, press Enter..." />
+            <button id="vendorSendBtn" class="btn btn-primary" type="button">Update</button>
           </div>
 
           <div class="chips-wrap">
-            <button class="chip" data-target="vendor" data-text="Aaj ka route sunao">Read Route</button>
-            <button class="chip" data-target="vendor" data-text="Flat 102 delivered, 60 rupees cash">Flat 102 Delivered + ₹60</button>
-            <button class="chip" data-target="vendor" data-text="Flat 105 not home">Flat 105 Not Home</button>
+            <button class="chip" data-target="vendor" data-text="Aaj ka route sunao">🔊 Read Route</button>
+            <button class="chip" data-target="vendor" data-text="Flat 102 delivered, 60 rupees cash">✓ Flat 102 + ₹60</button>
+            <button class="chip" data-target="vendor" data-text="Flat 105 not home">✕ Flat 105 Not Home</button>
           </div>
 
-          <div id="vendorReplyBox" class="reply-box hidden"></div>
+          <div id="vendorReplyBox" class="reply-box hidden" aria-live="polite"></div>
         </div>
 
         <div class="card">
-          <h2>Morning Delivery &amp; Udhaar Ledger</h2>
+          <div class="card-header">
+            <div>
+              <span class="section-eyebrow">SCALABLE ROUTE LIST</span>
+              <h2>Delivery &amp; Udhaar Ledger</h2>
+            </div>
+            <button id="openAddCustomerBtn" class="btn btn-ghost btn-sm" type="button">+ Add Flat</button>
+          </div>
+
+          <div class="route-toolbar">
+            <input id="vendorSearchInput" type="search" placeholder="Search flat or customer..." aria-label="Search delivery list" />
+            <div id="vendorFilterPills" class="filter-pills"></div>
+          </div>
+
           <div id="vendorChecklist" class="checklist"></div>
         </div>
       </div>
@@ -171,11 +297,11 @@
   </main>
 
   <!-- SETTINGS MODAL -->
-  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>⚙️ SwarDairy Voice, Wispr Flow &amp; Store Settings</h2>
-        <button id="closeSettingsBtn" class="btn btn-ghost">✕</button>
+        <h2 id="settingsModalTitle">⚙️ SwarDairy Voice, Wispr Flow &amp; Store Settings</h2>
+        <button id="closeSettingsBtn" class="btn btn-ghost" type="button" aria-label="Close settings">✕</button>
       </div>
       <div class="modal-body">
         <div class="settings-section">
@@ -239,14 +365,16 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button id="saveSettingsBtn" class="btn btn-primary">Save &amp; Apply Settings</button>
+        <button id="saveSettingsBtn" class="btn btn-primary" type="button">Save &amp; Apply Settings</button>
       </div>
     </div>
   </div>
 
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
   <footer class="footer">
     <span>SwarDairy · Built for India Runs on Voice (Scaler × Wispr Flow)</span>
-    <span id="keyStatusFooter"></span>
+    <span id="keyStatusFooter" class="mono"></span>
   </footer>
 
   <script src="/app.js"></script>
