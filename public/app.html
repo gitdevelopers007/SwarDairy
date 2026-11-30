@@ -448,6 +448,13 @@
                 </label>
                 <label><span>Large-Order Safety Threshold</span><input id="setConfirmThreshold" type="number" min="1" max="50" /></label>
                 <label><span>Voice Reply Speed (<span id="rateVal">1.0</span>x)</span><input id="setSpeechRate" type="range" min="0.7" max="1.5" step="0.1" /></label>
+                <label>
+                  <span>Voice Reply Speaker (TTS)</span>
+                  <div style="display:flex;gap:6px;">
+                    <select id="setTtsVoice" style="flex:1;min-width:0;"></select>
+                    <button id="testTtsVoiceBtn" class="btn btn-ghost btn-sm" type="button">🔊 Test</button>
+                  </div>
+                </label>
                 <label><span>WISPR_API_KEY (Optional)</span><input id="setWisprKey" type="password" placeholder="Runtime only" /></label>
                 <label><span>GEMINI_API_KEY (Optional)</span><input id="setGeminiKey" type="password" placeholder="Runtime only" /></label>
                 <label><span>OPENAI_API_KEY (Optional)</span><input id="setOpenaiKey" type="password" placeholder="Runtime only" /></label>

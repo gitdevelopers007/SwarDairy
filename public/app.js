@@ -36,14 +36,63 @@ function showNotice(html) {
   banner.classList.remove('hidden');
 }
 
+let availableVoices = [];
+
+function loadTtsVoices() {
+  if (!('speechSynthesis' in window)) return;
+  const raw = window.speechSynthesis.getVoices() || [];
+  // Sort Natural / Google / Indian voices to the top
+  availableVoices = [...raw].sort((a, b) => {
+    const score = (v) =>
+      (v.name.includes('Natural') ? 40 : 0) +
+      (v.name.includes('Google') ? 30 : 0) +
+      (v.lang.endsWith('-IN') ? 25 : 0) +
+      (v.name.includes('Neerja') || v.name.includes('Swara') || v.name.includes('Heera') ? 20 : 0);
+    return score(b) - score(a);
+  });
+
+  const sel = document.getElementById('setTtsVoice');
+  if (!sel) return;
+  const savedName = localStorage.getItem('swardairy_tts_voice') || '';
+  sel.innerHTML = `<option value="">Auto (Best Natural / Indian Voice)</option>` +
+    availableVoices.map((v) => `<option value="${esc(v.name)}" ${v.name === savedName ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+}
+
+if ('speechSynthesis' in window) {
+  loadTtsVoices();
+  window.speechSynthesis.onvoiceschanged = loadTtsVoices;
+}
+
+function pickBestVoice(lang) {
+  if (!availableVoices.length) loadTtsVoices();
+  const chosenName = localStorage.getItem('swardairy_tts_voice');
+  if (chosenName) {
+    const exact = availableVoices.find((v) => v.name === chosenName);
+    if (exact) return exact;
+  }
+  const langPrefix = (lang || 'en-IN').split('-')[0];
+  return (
+    availableVoices.find((v) => v.lang === lang && (v.name.includes('Natural') || v.name.includes('Google'))) ||
+    availableVoices.find((v) => v.lang === lang) ||
+    availableVoices.find((v) => v.lang.startsWith(langPrefix) && v.name.includes('Natural')) ||
+    availableVoices.find((v) => v.lang.endsWith('-IN')) ||
+    availableVoices[0] ||
+    null
+  );
+}
+
 function speakText(text) {
   const toggle = document.getElementById('ttsToggle');
   if (!toggle || !toggle.checked || !('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   const langSelect = document.getElementById('langSelect');
-  utter.lang = langSelect ? langSelect.value : 'en-IN';
+  const lang = langSelect ? langSelect.value : 'en-IN';
+  utter.lang = lang;
+  const bestVoice = pickBestVoice(lang);
+  if (bestVoice) utter.voice = bestVoice;
   utter.rate = appState?.settings?.speechRate || 1.0;
+  utter.pitch = 1.0;
   window.speechSynthesis.speak(utter);
 }
 
@@ -1035,6 +1084,14 @@ document.getElementById('ivrEndBtn').addEventListener('click', () => {
 });
 
 // Settings
+document.getElementById('setTtsVoice').addEventListener('change', (e) => {
+  localStorage.setItem('swardairy_tts_voice', e.target.value);
+});
+document.getElementById('testTtsVoiceBtn').addEventListener('click', () => {
+  const selVal = document.getElementById('setTtsVoice').value;
+  localStorage.setItem('swardairy_tts_voice', selVal);
+  speakText('Namaste! SwarDairy mein aapka swagat hai. Kal subah 1 liter toned milk confirm ho gaya.');
+});
 document.getElementById('setSpeechRate').addEventListener('input', (e) => {
   document.getElementById('rateVal').textContent = e.target.value;
 });
