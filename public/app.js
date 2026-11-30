@@ -81,19 +81,44 @@ function pickBestVoice(lang) {
   );
 }
 
-function speakText(text) {
-  const toggle = document.getElementById('ttsToggle');
-  if (!toggle || !toggle.checked || !('speechSynthesis' in window)) return;
+let activeTtsAudio = null;
+
+function speakWithBrowserTts(text, lang) {
+  if (!('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
-  const langSelect = document.getElementById('langSelect');
-  const lang = langSelect ? langSelect.value : 'en-IN';
   utter.lang = lang;
   const bestVoice = pickBestVoice(lang);
   if (bestVoice) utter.voice = bestVoice;
   utter.rate = appState?.settings?.speechRate || 1.0;
   utter.pitch = 1.0;
   window.speechSynthesis.speak(utter);
+}
+
+function speakText(text) {
+  const toggle = document.getElementById('ttsToggle');
+  if (!toggle || !toggle.checked || !text) return;
+  const langSelect = document.getElementById('langSelect');
+  const lang = langSelect ? langSelect.value : (appState?.settings?.language || 'en-IN');
+  const chosenVoice = localStorage.getItem('swardairy_tts_voice');
+
+  if (activeTtsAudio) {
+    activeTtsAudio.pause();
+    activeTtsAudio = null;
+  }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+  // If user chose a specific local browser voice, use it; otherwise use natural Indian TTS stream with fallback
+  if (chosenVoice) {
+    speakWithBrowserTts(text, lang);
+    return;
+  }
+
+  const audio = new Audio(`/api/voice/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text.slice(0, 195))}`);
+  audio.playbackRate = appState?.settings?.speechRate || 1.0;
+  activeTtsAudio = audio;
+  audio.onerror = () => speakWithBrowserTts(text, lang);
+  audio.play().catch(() => speakWithBrowserTts(text, lang));
 }
 
 window.closeModal = (id) => {

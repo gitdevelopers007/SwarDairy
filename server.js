@@ -200,6 +200,39 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'SwarDairy' });
 });
 
+const TTS_LANG_MAP = {
+  'en-IN': 'en-IN',
+  'hi-IN': 'hi',
+  'te-IN': 'te',
+  'ta-IN': 'ta',
+  'kn-IN': 'kn',
+  'ml-IN': 'ml',
+  'bn-IN': 'bn',
+  'mr-IN': 'mr',
+  'gu-IN': 'gu',
+  'pa-IN': 'pa',
+  'or-IN': 'or',
+  'ur-IN': 'ur'
+};
+
+app.get('/api/voice/tts', async (req, res) => {
+  try {
+    const text = String(req.query.text || '').trim().slice(0, 200);
+    const lang = String(req.query.lang || state.settings.language || 'en-IN');
+    if (!text) return res.status(400).end();
+    const tl = TTS_LANG_MAP[lang] || 'en-IN';
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(text)}`;
+    const upstream = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!upstream.ok) return res.status(502).end();
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(buf);
+  } catch (_) {
+    res.status(502).end();
+  }
+});
+
 app.get('/api/state', (_req, res) => {
   res.json(getPublicState());
 });
