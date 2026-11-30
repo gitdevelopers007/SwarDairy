@@ -1,254 +1,386 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SwarDairy — Voice-First Daily Milk &amp; Kirana Route</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#1d4ed8" />
+<title>SwarDairy — A smarter way to run the morning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root{
+  --bg:#f6f8fb;--surface:#ffffff;--ink:#0f172a;--muted:#64748b;--border:#e2e8f0;
+  --primary:#1d4ed8;--primary-dark:#1e40af;--sky:#eff6ff;--sky-border:#bfdbfe;
+  --green:#059669;--green-bg:#ecfdf5;
+  --display:"Space Grotesk",sans-serif;--body:"Manrope",system-ui,sans-serif;--mono:"DM Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);overflow-x:hidden}
+button,a{font:inherit}
+button{cursor:pointer}
+
+.topbar{
+  position:fixed;z-index:30;top:0;left:0;width:100%;height:74px;
+  padding:0 clamp(20px,5vw,76px);display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);background:rgba(255,255,255,.88);backdrop-filter:blur(16px);
+}
+.brand{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;font-weight:800;letter-spacing:-.04em;font-size:20px}
+.brand-mark{
+  width:38px;height:38px;border-radius:11px;background:var(--sky);border:1px solid var(--sky-border);
+  display:grid;place-items:center;font-size:20px;
+}
+.top-cta{
+  padding:9px 18px;border-radius:999px;border:1px solid var(--border);background:#fff;
+  color:var(--ink);font-size:13px;font-weight:700;text-decoration:none;transition:.2s;
+}
+.top-cta:hover{border-color:var(--primary);color:var(--primary);background:var(--sky)}
+
+.progress-shell{position:fixed;z-index:31;top:73px;left:0;width:100%;height:3px;background:#e2e8f0}
+.progress-fill{height:100%;width:16.6%;background:linear-gradient(90deg,var(--primary),#3b82f6);transition:width .18s ease-out}
+
+.stage{position:relative}
+.slide{
+  display:flex;flex-direction:column;justify-content:center;
+  min-height:100svh;padding:118px clamp(22px,8vw,120px) 96px;position:relative;isolation:isolate;
+}
+.eyebrow{font:11px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--primary);display:flex;align-items:center;gap:12px;font-weight:600}
+.eyebrow:before{content:"";width:28px;height:2px;background:var(--primary)}
+h1,h2,h3,p{margin-top:0}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.05em;color:var(--ink)}
+h1{font-size:clamp(50px,8vw,108px);line-height:.95;max-width:860px;margin:22px 0}
+h2{font-size:clamp(38px,5.5vw,72px);line-height:1.02;margin:18px 0 20px;max-width:860px}
+h3{font-size:clamp(20px,2.2vw,28px);line-height:1.15}
+.lead{font-size:clamp(16px,1.5vw,19px);line-height:1.7;color:var(--muted);max-width:600px}
+.accent{color:var(--primary)}
+
+/* Slide 1: Hero */
+.hero{background:radial-gradient(ellipse at 75% 40%,rgba(29,78,216,.09) 0,transparent 48%),radial-gradient(ellipse at 12% 85%,rgba(5,150,105,.07) 0,transparent 42%),var(--bg)}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:34px;min-height:calc(100svh - 210px)}
+.hero-copy{position:relative;z-index:2}
+.hero-copy .lead{max-width:520px}
+.hero-kicker{margin-top:30px;display:flex;align-items:center;gap:12px;color:var(--muted);font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.hero-kicker span{height:1px;width:40px;background:#cbd5e1}
+.hero-art{height:min(620px,68vh);min-height:420px;position:relative;display:grid;place-items:center;perspective:1200px}
+.orb{
+  position:absolute;width:min(36vw,430px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#dbeafe 0,#60a5fa 28%,#1d4ed8 65%,#1e3a8a 100%);
+  filter:drop-shadow(0 28px 65px rgba(29,78,216,.24));opacity:.9;animation:orbfloat 7s ease-in-out infinite;
+}
+.orb:after{content:"";position:absolute;inset:9%;border:1px solid rgba(255,255,255,.55);border-radius:50%;transform:rotateX(70deg) rotateZ(-25deg)}
+.phone{
+  position:relative;z-index:2;width:min(270px,56vw);height:510px;max-height:66vh;min-height:410px;
+  border:2px solid #cbd5e1;border-radius:40px;padding:10px;
+  background:linear-gradient(145deg,#ffffff,#e2e8f0 30%,#0f172a 31%,#1e293b);
+  box-shadow:0 30px 80px rgba(15,23,42,.22),0 0 0 6px rgba(255,255,255,.6);
+  transform:rotateY(-12deg) rotateX(4deg);animation:phonefloat 6s ease-in-out infinite;
+}
+.phone-screen{height:100%;border-radius:30px;background:#f8fafc;color:var(--ink);padding:18px 15px;overflow:hidden;position:relative}
+.phone-notch{width:74px;height:16px;border-radius:20px;background:#0f172a;margin:-10px auto 16px}
+.phone-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--muted)}
+.phone-greeting{margin:22px 0 10px;font:700 22px var(--display);letter-spacing:-.04em;color:var(--ink)}
+.phone-sub{font-size:10px;color:var(--muted)}
+.voice-card{margin-top:18px;background:var(--primary);border-radius:16px;padding:15px;color:#fff;box-shadow:0 10px 24px rgba(29,78,216,.28)}
+.voice-card small{font-size:9px;opacity:.85;letter-spacing:.1em;font-family:var(--mono)}
+.wave{height:38px;display:flex;align-items:center;justify-content:center;gap:4px;margin:8px 0}
+.wave i{width:3px;border-radius:5px;background:#bfdbfe;animation:wave 1s ease-in-out infinite alternate}
+.wave i:nth-child(3n){animation-delay:.2s}.wave i:nth-child(2n){animation-delay:.4s}
+.order-mini{background:#fff;border:1px solid var(--border);border-radius:12px;padding:11px;margin-top:12px;font-size:10px;color:var(--ink)}
+.order-mini b{display:block;font-size:11px;margin-bottom:4px}
+.phone-cta{margin-top:12px;border-radius:999px;background:var(--green-bg);color:var(--green);border:1px solid #a7f3d0;padding:10px;text-align:center;font-size:10px;font-weight:800}
+.float-tag{position:absolute;z-index:3;background:#fff;color:var(--ink);border:1px solid var(--border);border-radius:13px;padding:11px 14px;box-shadow:0 14px 32px rgba(15,23,42,.1);font-size:11px;font-weight:800}
+.float-tag small{display:block;color:var(--muted);font:9px var(--mono);margin-top:3px}
+.tag-one{top:18%;left:0;animation:tagfloat 5s ease-in-out infinite}
+.tag-two{bottom:17%;right:0;animation:tagfloat 6s ease-in-out infinite reverse}
+.scroll-cue{
+  position:absolute;bottom:28px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  color:var(--muted);font:10px var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  text-decoration:none;cursor:pointer;z-index:10;
+}
+.mouse-pill{
+  width:24px;height:38px;border-radius:999px;border:2px solid #94a3b8;
+  display:flex;justify-content:center;padding-top:6px;background:rgba(255,255,255,.65);
+}
+.mouse-wheel{
+  width:4px;height:8px;border-radius:999px;background:var(--primary);
+  animation:scrollflow 1.6s ease-in-out infinite;
+}
+.chevrons{display:flex;flex-direction:column;align-items:center;line-height:.6;font-size:13px;color:var(--primary)}
+.chevrons span{animation:chevflow 1.6s ease-in-out infinite;opacity:.2}
+.chevrons span:nth-child(2){animation-delay:.25s}
+@keyframes scrollflow{0%{transform:translateY(0);opacity:1}70%{transform:translateY(12px);opacity:0}100%{transform:translateY(0);opacity:0}}
+@keyframes chevflow{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:1;transform:translateY(4px)}}
+
+/* Slide 2: Problem */
+.slide-problem{background:#ffffff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.problem-layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(35px,8vw,110px);align-items:center}
+.problem-stack{display:grid;gap:12px}
+.problem-item{display:flex;align-items:center;gap:16px;padding:18px 20px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+.problem-icon{width:42px;height:42px;flex:none;border-radius:12px;background:var(--sky);display:grid;place-items:center;font-size:19px}
+.problem-item b{font-size:14px;color:var(--ink)}
+.problem-item small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.transform-arrow{font:11px var(--mono);letter-spacing:.12em;color:var(--green);margin:12px 0;text-transform:uppercase;font-weight:600}
+
+/* Slide 3: Dual */
+.dual{background:var(--bg)}
+.dual-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:32px}
+.persona{position:relative;min-height:320px;border:1px solid var(--border);border-radius:20px;padding:30px;overflow:hidden;background:#ffffff;box-shadow:0 4px 20px rgba(15,23,42,.04);transition:.3s}
+.persona:hover{transform:translateY(-6px);border-color:#93c5fd;box-shadow:0 18px 40px rgba(29,78,216,.1)}
+.persona-number{font:10px var(--mono);color:var(--primary);letter-spacing:.15em;font-weight:600}
+.persona h3{margin:24px 0 12px}
+.persona p{color:var(--muted);line-height:1.7;font-size:14px;max-width:390px}
+.persona-visual{position:absolute;right:20px;bottom:15px;width:45%;height:150px;opacity:.95}
+.mini-phone{position:absolute;right:40px;bottom:-45px;width:115px;height:190px;border-radius:20px;border:2px solid #bfdbfe;background:linear-gradient(160deg,#eff6ff,#3b82f6 35%,#1e3a8a 36%);transform:rotate(-9deg);box-shadow:0 15px 35px rgba(15,23,42,.15)}
+.mini-phone:before{content:"";position:absolute;inset:9px;border-radius:14px;background:linear-gradient(#ffffff 0 48%,#eff6ff 48%)}
+.route-lines{position:absolute;right:10px;bottom:10px;width:180px;height:130px;border:1px dashed var(--green);border-radius:50%;transform:rotate(-25deg)}
+.route-lines:before,.route-lines:after{content:"";position:absolute;border:1px solid rgba(5,150,105,.35);border-radius:50%;inset:18px -15px}
+.route-pin{position:absolute;right:88px;bottom:72px;width:15px;height:15px;border-radius:50% 50% 50% 0;background:var(--green);transform:rotate(-45deg);box-shadow:0 0 16px rgba(5,150,105,.5)}
+
+/* Slide 4: Tech */
+.tech{background:#ffffff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.tech-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:32px}
+.tech-card{padding:22px 18px;border:1px solid var(--border);border-radius:16px;background:var(--bg);min-height:190px;transition:.25s}
+.tech-card:hover{transform:translateY(-5px);border-color:#93c5fd;box-shadow:0 14px 30px rgba(15,23,42,.06)}
+.tech-card .n{font:10px var(--mono);color:var(--primary);font-weight:600}
+.tech-card .symbol{font-size:24px;margin:18px 0 10px}
+.tech-card h3{font-size:18px;letter-spacing:-.03em;margin:0 0 8px}
+.tech-card p{font-size:12px;line-height:1.6;color:var(--muted);margin:0}
+
+/* Slide 5: Flow */
+.flow{background:var(--bg)}
+.flow-track{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:54px;position:relative}
+.flow-track:before{content:"";position:absolute;top:32px;left:9%;right:9%;height:2px;background:linear-gradient(90deg,transparent,#93c5fd,var(--primary),#93c5fd,transparent)}
+.flow-step{position:relative;text-align:center;padding:0 12px}
+.flow-icon{position:relative;z-index:2;margin:0 auto 22px;width:66px;height:66px;border-radius:20px;border:1px solid var(--sky-border);background:#ffffff;display:grid;place-items:center;font-size:24px;box-shadow:0 10px 25px rgba(29,78,216,.1)}
+.flow-step h3{font-size:18px;letter-spacing:-.03em;margin-bottom:6px}
+.flow-step p{font-size:12px;line-height:1.6;color:var(--muted);max-width:200px;margin:0 auto}
+.flow-step .step-no{font:10px var(--mono);color:var(--primary);letter-spacing:.14em;margin-bottom:8px;font-weight:600}
+
+/* Slide 6: Final */
+.final{background:radial-gradient(ellipse at 50% 50%,rgba(29,78,216,.08),transparent 52%),#ffffff;border-top:1px solid var(--border);text-align:center;align-items:center}
+.final h2{max-width:860px}
+.final .lead{margin:0 auto 28px}
+.final .eyebrow{justify-content:center}
+.final-mark{width:80px;height:80px;border-radius:24px;background:var(--sky);border:1px solid var(--sky-border);display:grid;place-items:center;margin:0 auto 26px;font-size:38px;box-shadow:0 16px 40px rgba(29,78,216,.15)}
+.enter-btn{display:inline-flex;align-items:center;gap:12px;background:var(--primary);color:#fff;border:0;border-radius:999px;padding:16px 28px;font-weight:800;font-size:16px;box-shadow:0 12px 32px rgba(29,78,216,.28);transition:.25s}
+.enter-btn:hover{background:var(--primary-dark);transform:translateY(-3px);box-shadow:0 18px 40px rgba(29,78,216,.35)}
+.final-note{font:10px var(--mono);color:var(--muted);margin-top:20px;letter-spacing:.1em}
+
+@keyframes orbfloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-16px) scale(1.03)}}
+@keyframes phonefloat{0%,100%{transform:translateY(0) rotateY(-12deg) rotateX(4deg)}50%{transform:translateY(-12px) rotateY(-8deg) rotateX(2deg)}}
+@keyframes tagfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes wave{from{height:7px}to{height:32px}}
+
+@media(max-width:900px){
+  .hero-grid{grid-template-columns:1fr .8fr}.hero-art{min-height:380px}.phone{height:460px;min-height:380px}
+  .tech-grid{grid-template-columns:repeat(2,1fr)}.problem-layout{gap:35px}.persona{min-height:360px}
+}
+@media(max-width:650px){
+  .topbar{height:64px;padding:0 18px}.progress-shell{top:63px}.top-meta{font-size:9px;gap:0}.top-meta .hide-mobile{display:none}
+  .slide{padding:100px 20px 100px}.hero-grid{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+  .hero h1{font-size:clamp(46px,13vw,76px);margin:20px 0}.hero-art{width:100%;height:380px;min-height:380px;margin-top:8px}
+  .orb{width:250px}.phone{width:190px;height:365px;min-height:0;border-radius:30px}.phone-screen{border-radius:22px;padding:14px 12px}
+  .phone-greeting{font-size:19px;margin:18px 0 8px}.voice-card{padding:12px;margin-top:12px}.order-mini{padding:9px}
+  .float-tag{font-size:9px;padding:8px 10px}.tag-one{left:0;top:18%}.tag-two{right:0;bottom:12%}.scroll-hint{display:none}
+  .problem-layout{grid-template-columns:1fr}.problem-stack{gap:8px}.problem-item{padding:14px}
+  .dual-grid{grid-template-columns:1fr}.persona{min-height:300px}.tech-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .tech-card{padding:16px 13px;min-height:175px}.tech-card h3{font-size:16px}
+  .flow-track{grid-template-columns:1fr 1fr;row-gap:30px;margin-top:36px}.flow-track:before{display:none}.flow-step{padding:0 5px}.flow-icon{width:56px;height:56px}
+  .nav-controls{right:12px;bottom:12px;gap:5px;padding:6px}.nav-btn{padding:10px 12px;font-size:11px}.nav-btn.primary{min-width:86px}
+  .nav-count{min-width:46px;padding:0 4px;font-size:10px}.skip{left:18px;bottom:26px;font-size:9px}
+  .topbar .brand{font-size:17px}.brand-mark{width:32px;height:32px}.final h2{font-size:40px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo-badge">🥛</div>
+<header class="topbar">
+  <a class="brand" href="#slide-0" aria-label="SwarDairy home">
+    <span class="brand-mark">🥛</span>
+    SwarDairy
+  </a>
+  <a href="./app.html" class="top-cta" id="skipBtn">Open App ↗</a>
+</header>
+<div class="progress-shell"><div class="progress-fill" id="progress"></div></div>
+
+<main class="stage" id="stage">
+  <!-- SLIDE 1 -->
+  <section class="slide hero" id="slide-0" data-name="Welcome">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">A new rhythm for everyday dairy</div>
+        <h1>Your morning.<br><span class="accent">Reimagined.</span></h1>
+        <p class="lead">Meet SwarDairy — the voice-first daily dairy companion connecting neighbourhood households and local milk vendors. Less chasing. Fewer missed orders. A smoother morning for everyone.</p>
+        <div class="hero-kicker"><span></span> BUILT FOR BHARAT · DESIGNED FOR REAL LIFE</div>
+      </div>
+      <div class="hero-art" aria-label="Floating SwarDairy app preview">
+        <div class="orb"></div>
+        <div class="float-tag tag-one">12 LANGUAGES<small>Speak the way you live</small></div>
+        <div class="phone">
+          <div class="phone-screen">
+            <div class="phone-notch"></div>
+            <div class="phone-head"><span>☀️ Good morning</span><span>•••</span></div>
+            <div class="phone-greeting">What do you<br>need today?</div>
+            <div class="phone-sub">Your daily dairy, just a conversation away.</div>
+            <div class="voice-card"><small>SWARDAIRY VOICE</small><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b style="font-size:12px">Listening to your order…</b></div>
+            <div class="order-mini"><b>Today's order</b>🥛 Toned milk · 1 litre<br>🥣 Fresh curd · 1 packet</div>
+            <div class="phone-cta">Confirm my order ↗</div>
+          </div>
+        </div>
+        <div class="float-tag tag-two">ORDER CONFIRMED ✓<small>Clear. Simple. Sorted.</small></div>
+      </div>
+    </div>
+    <a class="scroll-cue" href="#slide-1" aria-label="Scroll down to explore">
+      <div class="mouse-pill"><div class="mouse-wheel"></div></div>
+      <div class="chevrons"><span>⌄</span><span>⌄</span></div>
+      <span>Scroll to explore</span>
+    </a>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide slide-problem" id="slide-1" data-name="The problem">
+    <div class="problem-layout">
       <div>
-        <h1>SwarDairy</h1>
-        <p class="subtitle">Voice-First Daily Milk &amp; Local Vendor Route</p>
+        <div class="eyebrow">01 / The everyday friction</div>
+        <h2>Small daily tasks.<br><span class="accent">A big daily mess.</span></h2>
+        <p class="lead">A missed pause request. An unread message. A delivery nobody marked. A handwritten balance that doesn't add up. The morning routine deserves better.</p>
+        <div class="transform-arrow">From scattered communication → one connected flow</div>
+      </div>
+      <div class="problem-stack">
+        <div class="problem-item"><span class="problem-icon">📞</span><div><b>Repeated early-morning calls</b><small>Customers trying to change orders before delivery.</small></div></div>
+        <div class="problem-item"><span class="problem-icon">💬</span><div><b>Orders buried in chat messages</b><small>Important instructions lost in busy WhatsApp threads.</small></div></div>
+        <div class="problem-item"><span class="problem-icon">📒</span><div><b>Manual udhaar calculations</b><small>Paper records make monthly reconciliation harder.</small></div></div>
+        <div class="problem-item"><span class="problem-icon">🛵</span><div><b>Vendors juggling routes and updates</b><small>Wet hands, busy streets and no time to type.</small></div></div>
       </div>
     </div>
-    <div class="topbar-actions">
-      <span id="engineBadge" class="pill pill-green">Built-in 12-Language NLP</span>
-      <label class="toggle-wrap" title="Speak replies aloud">
-        <input type="checkbox" id="ttsToggle" checked />
-        <span>🔊 Voice Reply</span>
-      </label>
-      <a href="/intro.html" class="btn btn-ghost" style="text-decoration:none;">✨ Intro</a>
-      <button id="openSettingsBtn" class="btn btn-ghost">⚙️ Settings</button>
-      <button id="resetBtn" class="btn btn-ghost">Reset Demo</button>
+  </section>
+
+  <!-- SLIDE 3 -->
+  <section class="slide dual" id="slide-2" data-name="Two-sided platform">
+    <div class="eyebrow">02 / One platform. Two experiences.</div>
+    <h2>Designed for both sides<br>of the <span class="accent">morning.</span></h2>
+    <p class="lead">Customers get a natural way to manage daily orders. Vendors get a hands-free way to deliver, collect and keep records in sync.</p>
+    <div class="dual-grid">
+      <article class="persona">
+        <div class="persona-number">01 — FOR HOUSEHOLDS</div>
+        <h3>Just say what<br>you need.</h3>
+        <p>Speak an order, pause a delivery, add dairy products, ask about your bill and hear a clear confirmation. No complicated forms.</p>
+        <div class="persona-visual"><div class="mini-phone"></div></div>
+      </article>
+      <article class="persona">
+        <div class="persona-number">02 — FOR LOCAL VENDORS</div>
+        <h3>Keep moving.<br>Stay in control.</h3>
+        <p>Hear a grouped morning route, report deliveries by voice, record cash collection and keep household balances updated.</p>
+        <div class="persona-visual"><div class="route-lines"></div><div class="route-pin"></div></div>
+      </article>
     </div>
-  </header>
+  </section>
 
-  <div id="micNoticeBanner" class="notice-banner hidden"></div>
-
-  <nav class="mode-tabs" role="tablist">
-    <button class="tab-btn active" data-tab="customer">🎙️ Customer Voice</button>
-    <button class="tab-btn" data-tab="ivr">📞 IVR Call-to-Book (Gas Style)</button>
-    <button class="tab-btn" data-tab="vendor">🛵 Vendor Morning Route</button>
-  </nav>
-
-  <main class="container">
-    <!-- TAB 1: CUSTOMER VOICE -->
-    <section id="tab-customer" class="tab-panel active">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h2>Speak Your Daily Milk Change</h2>
-            <div class="controls-inline">
-              <select id="customerSelect" aria-label="Select Household"></select>
-              <select id="langSelect" aria-label="Voice Language">
-                <option value="en-IN">Hinglish / English (en-IN)</option>
-                <option value="hi-IN">Hindi — हिन्दी (hi-IN)</option>
-                <option value="te-IN">Telugu — తెలుగు (te-IN)</option>
-                <option value="ta-IN">Tamil — தமிழ் (ta-IN)</option>
-                <option value="kn-IN">Kannada — ಕನ್ನಡ (kn-IN)</option>
-                <option value="ml-IN">Malayalam — മലയാളം (ml-IN)</option>
-                <option value="bn-IN">Bengali — বাংলা (bn-IN)</option>
-                <option value="mr-IN">Marathi — मराठी (mr-IN)</option>
-                <option value="gu-IN">Gujarati — ગુજરાતી (gu-IN)</option>
-                <option value="pa-IN">Punjabi — ਪੰਜਾਬੀ (pa-IN)</option>
-                <option value="or-IN">Odia — ଓଡ଼ିଆ (or-IN)</option>
-                <option value="ur-IN">Urdu — اردو (ur-IN)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="mic-stage">
-            <button id="customerMicBtn" class="mic-btn" type="button">
-              <span class="mic-icon">🎙️</span>
-              <span id="customerMicLabel">Tap &amp; Speak</span>
-            </button>
-            <div class="meter-wrap"><div id="customerMeter" class="meter-bar"></div></div>
-            <p class="hint">Supports 12 Indian languages &amp; code-switching: <em>"Kal subah 1L toned pause karo, aaj 2 dahi bhejo"</em></p>
-          </div>
-
-          <div class="manual-row">
-            <input id="customerInput" type="text" placeholder="Type or dictate with Wispr Flow..." />
-            <button id="customerSendBtn" class="btn btn-primary">Send</button>
-          </div>
-
-          <div class="chips-wrap">
-            <span class="chips-label">Quick voice tests:</span>
-            <button class="chip" data-target="customer" data-text="Kal subah 1 liter toned milk pause karo, aur aaj shaam 2 packet dahi bhejo">Multi-intent Hinglish</button>
-            <button class="chip" data-target="customer" data-text="Repu morning 1 liter paalu aapu, ivvala 2 perugu pampu">Telugu (Tenglish)</button>
-            <button class="chip" data-target="customer" data-text="Mera monthly bill kitna hua?">Check Udhaar Bill</button>
-            <button class="chip" data-target="customer" data-text="Kal 10 liter full cream milk bhejo">Safety Check</button>
-          </div>
-
-          <div id="customerReplyBox" class="reply-box hidden"></div>
-        </div>
-
-        <div class="card">
-          <h2>Household Plan &amp; Monthly Udhaar</h2>
-          <div id="customerCardDetail"></div>
-          <h3 class="section-title">Recent Voice Activity</h3>
-          <div id="customerLogs" class="log-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: IVR CALL TO BOOK -->
-    <section id="tab-ivr" class="tab-panel">
-      <div class="ivr-wrapper">
-        <div class="phone-mockup">
-          <div class="phone-top">
-            <span class="badge-ivr">TOLL-FREE VOICE BOOKING</span>
-            <h2>1800-SWAR-MILK</h2>
-            <p id="ivrStatus">Ready to call (No smartphone app needed)</p>
-          </div>
-
-          <div class="ivr-screen">
-            <div id="ivrTranscriptBox" class="ivr-bubble">
-              Tap <strong>Call SwarDairy IVR</strong> to book or pause tomorrow's milk just like LPG gas booking.
-            </div>
-          </div>
-
-          <div class="ivr-controls">
-            <button id="ivrCallBtn" class="btn btn-call">📞 Call SwarDairy IVR</button>
-            <button id="ivrSpeakBtn" class="btn btn-primary hidden">🎙️ Speak Order</button>
-            <button id="ivrEndBtn" class="btn btn-danger hidden">End Call</button>
-          </div>
-
-          <div class="ivr-quick">
-            <button class="chip" data-target="ivr" data-text="Kal subah 1 liter full cream bhejo">Say: "Kal 1L full cream bhejo"</button>
-            <button class="chip" data-target="ivr" data-text="Kal subah doodh mat bhejna">Say: "Kal doodh mat bhejna"</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: VENDOR ROUTE -->
-    <section id="tab-vendor" class="tab-panel">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h2><span id="routeTimeTitle">05:30 AM</span> Hands-Free Route</h2>
-            <button id="readRouteBtn" class="btn btn-primary">🔊 Read Route Aloud</button>
-          </div>
-
-          <div id="routeSummaryBox" class="summary-box"></div>
-
-          <div class="mic-stage compact">
-            <button id="vendorMicBtn" class="mic-btn vendor-mic" type="button">
-              <span class="mic-icon">🎙️</span>
-              <span id="vendorMicLabel">Vendor Voice Update</span>
-            </button>
-            <div class="meter-wrap"><div id="vendorMeter" class="meter-bar"></div></div>
-            <p class="hint">Say: <em>"Flat 102 delivered, 60 rupees cash"</em> or <em>"Flat 105 not home"</em></p>
-          </div>
-
-          <div class="manual-row">
-            <input id="vendorInput" type="text" placeholder="Type or dictate vendor update..." />
-            <button id="vendorSendBtn" class="btn btn-primary">Update</button>
-          </div>
-
-          <div class="chips-wrap">
-            <button class="chip" data-target="vendor" data-text="Aaj ka route sunao">Read Route</button>
-            <button class="chip" data-target="vendor" data-text="Flat 102 delivered, 60 rupees cash">Flat 102 Delivered + ₹60</button>
-            <button class="chip" data-target="vendor" data-text="Flat 105 not home">Flat 105 Not Home</button>
-          </div>
-
-          <div id="vendorReplyBox" class="reply-box hidden"></div>
-        </div>
-
-        <div class="card">
-          <h2>Morning Delivery &amp; Udhaar Ledger</h2>
-          <div id="vendorChecklist" class="checklist"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- SETTINGS MODAL -->
-  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2>⚙️ SwarDairy Voice, Wispr Flow &amp; Store Settings</h2>
-        <button id="closeSettingsBtn" class="btn btn-ghost">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="settings-section">
-          <h3>1. Voice &amp; Safety Algorithm</h3>
-          <div class="form-grid">
-            <label>
-              <span>Provider Mode</span>
-              <select id="setProviderMode">
-                <option value="auto">Auto (Cloud AI if key set, else Built-in NLP)</option>
-                <option value="local">Built-in 12-Language NLP Only (Zero-Key)</option>
-                <option value="cloud">Force Cloud AI / Wispr Flow</option>
-              </select>
-            </label>
-            <label>
-              <span>Large-Order Safety Threshold (Liters/Pkts)</span>
-              <input id="setConfirmThreshold" type="number" min="1" max="50" value="5" />
-            </label>
-            <label>
-              <span>Voice Reply Speed (<span id="rateVal">1.0</span>x)</span>
-              <input id="setSpeechRate" type="range" min="0.7" max="1.5" step="0.1" value="1.0" />
-            </label>
-            <label>
-              <span>Morning Route Start Time</span>
-              <input id="setRouteTime" type="text" value="05:30 AM" />
-            </label>
-          </div>
-        </div>
-
-        <div class="settings-section">
-          <h3>2. Wispr Flow &amp; Cloud AI Keys (Optional Runtime Override)</h3>
-          <p class="hint-left">Keys stay in memory for this session only and are never saved to Git. Leave blank for zero-key mode.</p>
-          <div class="form-grid">
-            <label>
-              <span>WISPR_API_KEY</span>
-              <input id="setWisprKey" type="password" placeholder="Optional Wispr Flow key" />
-            </label>
-            <label>
-              <span>GEMINI_API_KEY</span>
-              <input id="setGeminiKey" type="password" placeholder="Optional Gemini key (audio + LLM)" />
-            </label>
-            <label>
-              <span>OPENAI_API_KEY</span>
-              <input id="setOpenaiKey" type="password" placeholder="Optional OpenAI key (Whisper + LLM)" />
-            </label>
-          </div>
-        </div>
-
-        <div class="settings-section">
-          <h3>3. Dairy Catalog Prices (₹)</h3>
-          <div id="priceInputsGrid" class="form-grid"></div>
-        </div>
-
-        <div class="settings-section">
-          <h3>4. Add New Household to Route</h3>
-          <div class="form-grid">
-            <input id="newCustName" type="text" placeholder="Customer Name (e.g. Patel Ji)" />
-            <input id="newCustFlat" type="text" placeholder="Flat No (e.g. 501)" />
-            <input id="newCustLane" type="text" placeholder="Lane (e.g. Lane 3)" />
-            <button id="addCustBtn" class="btn btn-primary" type="button">+ Add Household</button>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button id="saveSettingsBtn" class="btn btn-primary">Save &amp; Apply Settings</button>
-      </div>
+  <!-- SLIDE 4 -->
+  <section class="slide tech" id="slide-3" data-name="What powers it">
+    <div class="eyebrow">03 / Under the voice</div>
+    <h2>Natural language in.<br><span class="accent">Useful action out.</span></h2>
+    <p class="lead">SwarDairy is designed around the way people actually speak — including regional dairy vocabulary, mixed-language sentences and everyday shorthand.</p>
+    <div class="tech-grid">
+      <article class="tech-card"><div class="n">CAPABILITY / 01</div><div class="symbol">🌐</div><h3>Multilingual voice</h3><p>Supports 12 Indian languages, Hinglish and regional dairy vocabulary.</p></article>
+      <article class="tech-card"><div class="n">CAPABILITY / 02</div><div class="symbol">🧠</div><h3>Multi-intent parsing</h3><p>Understand multiple instructions in one breath and turn them into structured actions.</p></article>
+      <article class="tech-card"><div class="n">CAPABILITY / 03</div><div class="symbol">✓</div><h3>Safer actions</h3><p>Large-order confirmation prompts and instant 1-tap undo for every change.</p></article>
+      <article class="tech-card"><div class="n">CAPABILITY / 04</div><div class="symbol">⚡</div><h3>Hybrid-ready engine</h3><p>Runs zero-key out of the box, with optional Wispr Flow, Gemini &amp; OpenAI support.</p></article>
     </div>
-  </div>
+    <p style="font:10px var(--mono);color:var(--muted);margin-top:22px">ZERO-KEY READY · Built-in 12-language NLP + Web Speech API works immediately, with optional cloud AI keys in Settings.</p>
+  </section>
 
-  <footer class="footer">
-    <span>SwarDairy · Built for India Runs on Voice (Scaler × Wispr Flow)</span>
-    <span id="keyStatusFooter"></span>
-  </footer>
+  <!-- SLIDE 5 -->
+  <section class="slide flow" id="slide-4" data-name="How it works">
+    <div class="eyebrow">04 / The connected loop</div>
+    <h2>One voice request.<br><span class="accent">A whole workflow.</span></h2>
+    <p class="lead">See how a simple customer instruction travels through the product — from a spoken order to a completed delivery and an updated ledger.</p>
+    <div class="flow-track">
+      <div class="flow-step"><div class="step-no">STEP 01</div><div class="flow-icon">🎙️</div><h3>Speak</h3><p>“Kal subah 1 liter toned milk pause karo.”</p></div>
+      <div class="flow-step"><div class="step-no">STEP 02</div><div class="flow-icon">✦</div><h3>Understand</h3><p>Recognise intent, date, quantity and product.</p></div>
+      <div class="flow-step"><div class="step-no">STEP 03</div><div class="flow-icon">🛵</div><h3>Deliver</h3><p>Vendor hears the route and logs delivery by voice.</p></div>
+      <div class="flow-step"><div class="step-no">STEP 04</div><div class="flow-icon">₹</div><h3>Reconcile</h3><p>Update cash collection and monthly udhaar instantly.</p></div>
+    </div>
+  </section>
 
-  <script src="/app.js"></script>
+  <!-- SLIDE 6 -->
+  <section class="slide final" id="slide-5" data-name="Enter SwarDairy">
+    <div class="final-mark">🥛</div>
+    <div class="eyebrow">Your morning, made simpler</div>
+    <h2>Less coordination.<br><span class="accent">More connection.</span></h2>
+    <p class="lead">The introduction ends here. Your SwarDairy workspace is ready when you are.</p>
+    <button class="enter-btn" id="enterApp">Enter SwarDairy <span>↗</span></button>
+    <div class="final-note">VOICE-FIRST · COMMUNITY-POWERED · BUILT FOR BHARAT</div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const progress = document.getElementById('progress');
+  const skip = document.getElementById('skipBtn');
+  const enter = document.getElementById('enterApp');
+
+  function enterWorkspace(e) {
+    if (e) e.preventDefault();
+    localStorage.setItem('swardairy_intro_seen', '1');
+    window.location.href = './app.html';
+  }
+
+  skip.addEventListener('click', enterWorkspace);
+  enter.addEventListener('click', enterWorkspace);
+
+  // Smooth top progress bar linked to continuous scroll position
+  window.addEventListener('scroll', () => {
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = maxScroll > 0 ? Math.min(100, Math.max(8, (window.scrollY / maxScroll) * 100)) : 100;
+    progress.style.width = `${pct}%`;
+  }, { passive: true });
+
+  if (window.gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Flowing parallax on Hero art as you scroll down
+    gsap.to('.hero-art', {
+      y: 70,
+      ease: 'none',
+      scrollTrigger: { trigger: '#slide-0', start: 'top top', end: 'bottom top', scrub: 1 }
+    });
+    gsap.to('.scroll-cue', {
+      opacity: 0,
+      y: 20,
+      ease: 'none',
+      scrollTrigger: { trigger: '#slide-0', start: 'top top', end: '25% top', scrub: true }
+    });
+
+    slides.forEach((slide, i) => {
+      const targets = slide.querySelectorAll(
+        '.eyebrow,h1,h2,.lead,.hero-art,.hero-kicker,.problem-item,.persona,.tech-card,.flow-step,.final-mark,.enter-btn'
+      );
+      if (i === 0) {
+        gsap.fromTo(targets, { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.08, ease: 'power3.out', clearProps: 'transform,opacity' });
+      } else {
+        gsap.fromTo(
+          targets,
+          { y: 42, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.75,
+            stagger: 0.09,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: { trigger: slide, start: 'top 76%', once: true }
+          }
+        );
+      }
+    });
+  }
+})();
+</script>
 </body>
 </html>
