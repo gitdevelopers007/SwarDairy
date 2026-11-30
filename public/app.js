@@ -290,8 +290,7 @@ const SAAS_I18N = {
 };
 
 function applyUiLanguage(lang) {
-  const dict = (window.SWAR_I18N && (window.SWAR_I18N[lang] || window.SWAR_I18N['en-IN'])) || null;
-  if (!dict) return;
+  const dict = (window.SWAR_TRANSLATIONS && (window.SWAR_TRANSLATIONS[lang] || window.SWAR_TRANSLATIONS['en-IN'])) || {};
 
   const setText = (sel, val) => {
     const el = document.querySelector(sel);
