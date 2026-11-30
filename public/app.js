@@ -162,8 +162,6 @@ function renderAll() {
   dashLang.value = appState.settings.language || 'en-IN';
   document.getElementById('langSelect').value = appState.settings.language || 'en-IN';
 
-  applyUiLanguage(appState.settings.language || 'en-IN');
-
   renderNotifications(a);
   renderDashboard(a);
   renderCustomersPage();
@@ -174,7 +172,122 @@ function renderAll() {
   renderAnalyticsPage(a);
   renderVoicePage();
   renderSettingsPage();
+
+  applyUiLanguage(appState.settings.language || 'en-IN');
 }
+
+const SAAS_I18N = {
+  'hi-IN': {
+    nav: { dashboard: 'डैशबोर्ड', customers: 'ग्राहक', subscriptions: 'सदस्यता', vendor: 'विक्रेता मार्ग', udhaar: 'उधार और बिल', inventory: 'इन्वेंटरी', analytics: 'विश्लेषण', voice: 'वॉइस इंटेलिजेंस', settings: 'सेटिंग्स' },
+    dashTitle: 'सुबह के संचालन का अवलोकन',
+    dashSub: 'डिलीवरी, कलेक्शन, उधार और वॉइस गतिविधि का लाइव विवरण।',
+    kpis: ['आज की डिलीवरी', 'आज की अनुमानित आय', 'कुल संग्रह (माह)', 'बकाया उधार'],
+    quickVoice: 'त्वरित वॉइस कमांड',
+    demandTitle: '7-दिन दूध मांग और पूर्वानुमान (लीटर)',
+    routeSnap: 'आज का मार्ग सारांश',
+    recentAct: 'हाल की वॉइस और भुगतान गतिविधि'
+  },
+  'te-IN': {
+    nav: { dashboard: 'డ్యాష్‌బోర్డ్', customers: 'కస్టమర్లు', subscriptions: 'సబ్‌స్క్రిప్షన్లు', vendor: 'వెండర్ రూట్', udhaar: 'ఉధార్ & బిల్లింగ్', inventory: 'ఇన్వెంటరీ', analytics: 'అనలిటిక్స్', voice: 'వాయిస్ ఇంటెలిజెన్స్', settings: 'సెట్టింగ్స్' },
+    dashTitle: 'ఉదయం కార్యకలాపాల అవలోకనం',
+    dashSub: 'డెలివరీలు, వసూళ్లు, ఉధార్ మరియు వాయిస్ కార్యకలాపాల ప్రత్యక్ష సమాచారం.',
+    kpis: ['నేటి డెలివరీలు', 'నేటి అంచనా ఆదాయం', 'మొత్తం వసూలు (నెల)', 'బాకీ ఉధార్'],
+    quickVoice: 'త్వరిత వాయిస్ కమాండ్',
+    demandTitle: '7-రోజుల పాల డిమాండ్ & అంచనా (లీటర్లు)',
+    routeSnap: 'నేటి రూట్ వివరాలు',
+    recentAct: 'ఇటీవలి వాయిస్ & చెల్లింపులు'
+  },
+  'ta-IN': {
+    nav: { dashboard: 'முகப்பு', customers: 'வாடிக்கையாளர்கள்', subscriptions: 'சந்தாக்கள்', vendor: 'விற்பனையாளர் வழி', udhaar: 'கடன் & பில்', inventory: 'சரக்கு', analytics: 'பகுப்பாய்வு', voice: 'குரல் நுண்ணறிவு', settings: 'அமைப்புகள்' },
+    dashTitle: 'காலை செயல்பாடுகள் சுருக்கம்',
+    dashSub: 'டெலிவரி, வசூல், கடன் மற்றும் குரல் செயல்பாடுகளின் நேரடி நிலை.',
+    kpis: ['இன்றைய டெலிவரி', 'இன்றைய வருவாய்', 'மொத்த வசூல்', 'நிலுவை கடன்'],
+    quickVoice: 'விரைவு குரல் கட்டளை',
+    demandTitle: '7-நாள் பால் தேவை & கணிப்பு (லிட்டர்)',
+    routeSnap: 'இன்றைய வழி சுருக்கம்',
+    recentAct: 'சமீபத்திய குரல் & கட்டணங்கள்'
+  },
+  'kn-IN': {
+    nav: { dashboard: 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್', customers: 'ಗ್ರಾಹಕರು', subscriptions: 'ಚಂದಾದಾರಿಕೆ', vendor: 'ಮಾರಾಟಗಾರರ ಮಾರ್ಗ', udhaar: 'ಉಧಾರ್ & ಬಿಲ್', inventory: 'ದಾಸ್ತಾನು', analytics: 'ವಿಶ್ಲೇಷಣೆ', voice: 'ಧ್ವನಿ ಬುದ್ಧಿಮತ್ತೆ', settings: 'ಸೆಟ್ಟಿಂಗ್ಸ್' },
+    dashTitle: 'ಬೆಳಗಿನ ಕಾರ್ಯಾಚರಣೆ ಅವಲೋಕನ',
+    dashSub: 'ವಿತರಣೆಗಳು, ಸಂಗ್ರಹಣೆ, ಉಧಾರ್ ಮತ್ತು ಧ್ವನಿ ಚಟುವಟಿಕೆಯ ನೇರ ನೋಟ.',
+    kpis: ['ಇಂದಿನ ವಿತರಣೆಗಳು', 'ಇಂದಿನ ಅಂದಾಜು ಆದಾಯ', 'ಒಟ್ಟು ಸಂಗ್ರಹ', 'ಬಾಕಿ ಉಧಾರ್'],
+    quickVoice: 'ತ್ವರಿತ ಧ್ವನಿ ಆಜ್ಞೆ',
+    demandTitle: '7-ದಿನದ ಹಾಲಿನ ಬೇಡಿಕೆ ಮತ್ತು ಮುನ್ಸೂಚನೆ',
+    routeSnap: 'ಇಂದಿನ ಮಾರ್ಗದ ನೋಟ',
+    recentAct: 'ಇತ್ತೀಚಿನ ಧ್ವನಿ ಮತ್ತು ಪಾವತಿ'
+  },
+  'mr-IN': {
+    nav: { dashboard: 'डॅशबोर्ड', customers: 'ग्राहक', subscriptions: 'सदस्यता', vendor: 'विक्रेता मार्ग', udhaar: 'उधार व बिल', inventory: 'साठा', analytics: 'विश्लेषण', voice: 'व्हॉइस इंटेलिजन्स', settings: 'सेटिंग्ज' },
+    dashTitle: 'सकाळच्या कामकाजाचा आढावा',
+    dashSub: 'वितरण, संकलन, उधार आणि व्हॉइस क्रियाकलापांची थेट माहिती.',
+    kpis: ['आजची वितरणे', 'आजचा अंदाजे महसूल', 'एकूण संकलन', 'थकीत उधार'],
+    quickVoice: 'त्वरित व्हॉइस कमांड',
+    demandTitle: '7-दिवसांची दूध मागणी व अंदाज (लिटर)',
+    routeSnap: 'आजचा मार्ग',
+    recentAct: 'अलीकडील व्हॉइस व पेमेंट्स'
+  },
+  'bn-IN': {
+    nav: { dashboard: 'ড্যাশবোর্ড', customers: 'গ্রাহক', subscriptions: 'সাবস্ক্রিপশন', vendor: 'ভেন্ডর রুট', udhaar: 'বাকি ও বিল', inventory: 'ইনভেন্টরি', analytics: 'বিশ্লেষণ', voice: 'ভয়েস ইন্টেলিজেন্স', settings: 'সেটিংস' },
+    dashTitle: 'সকালের কাজের সারসংক্ষেপ',
+    dashSub: 'ডেলিভারি, সংগ্রহ, বাকি এবং ভয়েস কার্যকলাপের লাইভ তথ্য।',
+    kpis: ['আজকের ডেলিভারি', 'আজকের আনুমানিক আয়', 'মোট সংগ্রহ', 'বকেয়া বাকি'],
+    quickVoice: 'দ্রুত ভয়েস কমান্ড',
+    demandTitle: '৭-দিনের দুধের চাহিদা ও পূর্বাভাস',
+    routeSnap: 'আজকের রুটের অবস্থা',
+    recentAct: 'সাম্প্রতিক ভয়েস ও পেমেন্ট'
+  },
+  'gu-IN': {
+    nav: { dashboard: 'ડેશબોર્ડ', customers: 'ગ્રાહકો', subscriptions: 'સબ્સ્ક્રિપ્શન', vendor: 'વેન્ડર રૂટ', udhaar: 'ઉધાર અને બિલ', inventory: 'ઇન્વેન્ટરી', analytics: 'એનાલિટિક્સ', voice: 'વોઇસ ઇન્ટેલિજન્સ', settings: 'સેટિંગ્સ' },
+    dashTitle: 'સવારના કામકાજની ઝાંખી',
+    dashSub: 'ડિલિવરી, કલેક્શન, ઉધાર અને વોઇસ પ્રવૃત્તિનું લાઇવ સ્ટેટસ.',
+    kpis: ['આજની ડિલિવરી', 'આજની અંદાજિત આવક', 'કુલ કલેક્શન', 'બાકી ઉધાર'],
+    quickVoice: 'ઝડપી વોઇસ કમાન્ડ',
+    demandTitle: '7-દિવસ દૂધની માંગ અને અંદાજ',
+    routeSnap: 'આજનો રૂટ',
+    recentAct: 'તાજેતરની વોઇસ અને ચુકવણી'
+  },
+  'ml-IN': {
+    nav: { dashboard: 'ഡാഷ്ബോർഡ്', customers: 'ഉപഭോക്താക്കൾ', subscriptions: 'സബ്സ്ക്രിപ്ഷൻ', vendor: 'വെണ്ടർ റൂട്ട്', udhaar: 'ഉധാർ & ബിൽ', inventory: 'ഇൻവെന്ററി', analytics: 'അനലിറ്റിക്സ്', voice: 'വോയ്സ് ഇന്റലിജൻസ്', settings: 'സെറ്റിംഗ്സ്' },
+    dashTitle: 'പ്രഭാത പ്രവർത്തന അവലോകനം',
+    dashSub: 'ഡെലിവറികൾ, കളക്ഷൻ, ഉധാർ എന്നിവയുടെ തത്സമയ വിവരങ്ങൾ.',
+    kpis: ['ഇന്നത്തെ ഡെലിവറി', 'ഇന്നത്തെ വരുമാനം', 'ആകെ കളക്ഷൻ', 'ബാക്കി ഉധാർ'],
+    quickVoice: 'വേഗത്തിലുള്ള വോയ്സ് കമാൻഡ്',
+    demandTitle: '7-ദിവസത്തെ പാൽ ആവശ്യകത',
+    routeSnap: 'ഇന്നത്തെ റൂട്ട്',
+    recentAct: 'സമീപകാല വോയ്സ് പ്രവർത്തനങ്ങൾ'
+  },
+  'pa-IN': {
+    nav: { dashboard: 'ਡੈਸ਼ਬੋਰਡ', customers: 'ਗਾਹਕ', subscriptions: 'ਸਬਸਕ੍ਰਿਪਸ਼ਨ', vendor: 'ਵਿਕਰੇਤਾ ਰੂਟ', udhaar: 'ਉਧਾਰ ਅਤੇ ਬਿੱਲ', inventory: 'ਇਨਵੈਂਟਰੀ', analytics: 'ਵਿਸ਼ਲੇਸ਼ਣ', voice: 'ਵੌਇਸ ਇੰਟੈਲੀਜੈਂਸ', settings: 'ਸੈਟਿੰਗਾਂ' },
+    dashTitle: 'ਸਵੇਰ ਦੇ ਕੰਮਕਾਜ ਦੀ ਝਲਕ',
+    dashSub: 'ਡਿਲੀਵਰੀ, ਕਲੈਕਸ਼ਨ, ਉਧਾਰ ਅਤੇ ਵੌਇਸ ਗਤੀਵਿਧੀ ਦਾ ਲਾਈਵ ਵੇਰਵਾ।',
+    kpis: ['ਅੱਜ ਦੀ ਡਿਲੀਵਰੀ', 'ਅੱਜ ਦੀ ਅੰਦਾਜ਼ਨ ਆਮਦਨ', 'ਕੁੱਲ ਕਲੈਕਸ਼ਨ', 'ਬਾਕੀ ਉਧਾਰ'],
+    quickVoice: 'ਤੁਰੰਤ ਵੌਇਸ ਕਮਾਂਡ',
+    demandTitle: '7-ਦਿਨ ਦੁੱਧ ਦੀ ਮੰਗ ਅਤੇ ਅਨੁਮਾਨ',
+    routeSnap: 'ਅੱਜ ਦਾ ਰੂਟ',
+    recentAct: 'ਤਾਜ਼ਾ ਵੌਇਸ ਅਤੇ ਭੁਗਤਾਨ'
+  },
+  'or-IN': {
+    nav: { dashboard: 'ଡ୍ୟାସବୋର୍ଡ', customers: 'ଗ୍ରାହକ', subscriptions: 'ସବସ୍କ୍ରିପସନ୍', vendor: 'ଭେଣ୍ଡର ରୁଟ୍', udhaar: 'ଉଧାର ଓ ବିଲ୍', inventory: 'ଇନଭେଣ୍ଟରି', analytics: 'ଆନାଲିଟିକ୍ସ', voice: 'ଭଏସ୍ ଇଣ୍ଟେଲିଜେନ୍ସ', settings: 'ସେଟିଂସ୍' },
+    dashTitle: 'ସକାଳ କାର୍ଯ୍ୟକଳାପ ସାରାଂଶ',
+    dashSub: 'ଡେଲିଭରି, ସଂଗ୍ରହ, ଉଧାର ଏବଂ ଭଏସ୍ କାର୍ଯ୍ୟକଳାପର ଲାଇଭ୍ ସ୍ଥିତି।',
+    kpis: ['ଆଜିର ଡେଲିଭରି', 'ଆଜିର ଆନୁମାନିକ ଆୟ', 'ମୋଟ ସଂଗ୍ରହ', 'ବାକି ଉଧାର'],
+    quickVoice: 'ତ୍ୱରିତ ଭଏସ୍ କମାଣ୍ଡ',
+    demandTitle: '7-ଦିନ କ୍ଷୀର ଚାହିଦା ଏବଂ ପୂର୍ବାନୁমান',
+    routeSnap: 'ଆଜିର ରୁଟ୍',
+    recentAct: 'ସାମ୍ପ୍ରତିକ ଭଏସ୍ ଏବଂ ଦେୟ'
+  },
+  'ur-IN': {
+    nav: { dashboard: 'ڈیش بورڈ', customers: 'کسٹمرز', subscriptions: 'سبسکرپشنز', vendor: 'وینڈر روٹ', udhaar: 'ادھار اور بل', inventory: 'انوینٹری', analytics: 'تجزیات', voice: 'وائس انٹیلیجنس', settings: 'ترتیبات' },
+    dashTitle: 'صبح کے کام کا خلاصہ',
+    dashSub: 'ڈیلیوری، وصولی، ادھار اور وائس سرگرمی کی لائیو تفصیلات۔',
+    kpis: ['آج کی ڈیلیوری', 'آج کی متوقع آمدنی', 'کل وصولی', 'باقی ادھار'],
+    quickVoice: 'فوری وائس کمانڈ',
+    demandTitle: '7 دن کی دودھ کی طلب اور پیش گوئی',
+    routeSnap: 'آج کا روٹ',
+    recentAct: 'حالیہ وائس اور ادائیگیاں'
+  }
+};
 
 function applyUiLanguage(lang) {
   const dict = (window.SWAR_I18N && (window.SWAR_I18N[lang] || window.SWAR_I18N['en-IN'])) || null;
@@ -193,11 +306,31 @@ function applyUiLanguage(lang) {
   setText('#openLangModalBtn', `🌐 ${lang.split('-')[0].toUpperCase()}`);
   setText('#resetBtn .nav-lbl', dict.resetBtn);
   setText('.nav-item[href="/index.html"] .nav-lbl', dict.introBtn);
-  setText('.nav-item[data-page="voice"] .nav-lbl', dict.tabCustomer);
-  setText('.nav-item[data-page="vendor"] .nav-lbl', dict.tabVendor);
-  setText('.nav-item[data-page="settings"] .nav-lbl', dict.settingsBtn);
 
-  // Voice & Dashboard command center labels
+  // Translate all 9 sidebar navigation items
+  const saas = SAAS_I18N[lang];
+  if (saas) {
+    Object.entries(saas.nav).forEach(([page, label]) => {
+      setText(`.nav-item[data-page="${page}"] .nav-lbl`, label);
+    });
+    setText('#page-dashboard .page-head h1', saas.dashTitle);
+    setText('#page-dashboard .page-head .page-sub', saas.dashSub);
+    const kpiLabels = document.querySelectorAll('#dashboardKpis .kpi-label');
+    saas.kpis.forEach((lbl, i) => { if (kpiLabels[i]) kpiLabels[i].textContent = lbl; });
+    const dashCardHeads = document.querySelectorAll('#page-dashboard .card-header h2');
+    if (dashCardHeads[0]) dashCardHeads[0].textContent = saas.demandTitle;
+    if (dashCardHeads[1]) dashCardHeads[1].textContent = saas.quickVoice;
+    if (dashCardHeads[2]) dashCardHeads[2].textContent = saas.routeSnap;
+    if (dashCardHeads[3]) dashCardHeads[3].textContent = saas.recentAct;
+  } else {
+    // Default English labels
+    const enNav = { dashboard: 'Dashboard', customers: 'Customers', subscriptions: 'Subscriptions', vendor: 'Vendor Ops', udhaar: 'Udhaar & Billing', inventory: 'Inventory', analytics: 'Analytics', voice: 'Voice Intelligence', settings: 'Settings' };
+    Object.entries(enNav).forEach(([page, label]) => setText(`.nav-item[data-page="${page}"] .nav-lbl`, label));
+    setText('#page-dashboard .page-head h1', 'Morning Operations Overview');
+    setText('#page-dashboard .page-head .page-sub', 'Live snapshot of deliveries, collections, udhaar, and voice activity.');
+  }
+
+  // Voice & Vendor & Settings labels
   setText('#page-voice h2', dict.cmdHeading);
   setText('#dashMicLabel', dict.tapSpeak);
   setText('#customerMicLabel', dict.tapSpeak);
@@ -218,7 +351,6 @@ function applyUiLanguage(lang) {
   if (chips[2]) { chips[2].textContent = dict.chipBillLabel; chips[2].dataset.text = dict.chipBillText; }
   if (chips[3]) { chips[3].textContent = dict.chipSafetyLabel; chips[3].dataset.text = dict.chipSafetyText; }
 
-  // Translate modal title
   setText('#langModal .modal-header h2', `🌐 ${dict.modalLangTitle}`);
 }
 
