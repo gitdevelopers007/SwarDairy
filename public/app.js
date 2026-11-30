@@ -1079,4 +1079,37 @@ document.getElementById('resetBtn').addEventListener('click', async () => {
   renderAll();
 });
 
-fetchState();
+// 12-Language Selector Modal (from i18n.js)
+function openLanguageModal() {
+  const langs = window.SWAR_LANGUAGES || [];
+  const currentLang = appState?.settings?.language || 'en-IN';
+  document.getElementById('langModalGrid').innerHTML = langs.map((l) => `
+    <button class="list-row clickable" style="text-align:left;width:100%;${l.code === currentLang ? 'border-color:var(--primary);background:var(--sky);' : ''}" onclick="selectAppLanguage('${l.code}')">
+      <div>
+        <strong>${esc(l.native)}</strong> <span class="check-sub">(${esc(l.english)})</span>
+        <div class="check-sub">${esc(l.greeting)} · <em>"${esc(l.sample.slice(0, 42))}..."</em></div>
+      </div>
+      ${l.code === currentLang ? '<span class="pill pill-blue">Active</span>' : ''}
+    </button>
+  `).join('');
+  document.getElementById('langModal').classList.remove('hidden');
+}
+
+window.selectAppLanguage = async (code) => {
+  localStorage.setItem('swardairy_lang_chosen', code);
+  await fetch('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ language: code })
+  });
+  await fetchState();
+  closeModal('langModal');
+};
+
+document.getElementById('openLangModalBtn').addEventListener('click', openLanguageModal);
+
+fetchState().then(() => {
+  if (!localStorage.getItem('swardairy_lang_chosen')) {
+    openLanguageModal();
+  }
+});

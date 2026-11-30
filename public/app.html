@@ -57,6 +57,7 @@
 
         <div class="topbar-right">
           <span id="engineBadge" class="pill pill-green">Built-in 12-Language NLP</span>
+          <button id="openLangModalBtn" class="btn btn-ghost btn-sm" title="Choose from 12 Indian languages">🌐 Language</button>
           <label class="toggle-wrap" title="Speak replies aloud">
             <input type="checkbox" id="ttsToggle" checked />
             <span>🔊 Voice</span>
@@ -481,6 +482,21 @@
     </div>
   </div>
 
+  <!-- 12-LANGUAGE SELECTOR MODAL -->
+  <div id="langModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-header">
+        <h2>🌐 Choose Your Language (12 Indian Languages)</h2>
+        <button class="btn btn-ghost" onclick="closeModal('langModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="page-sub">SwarDairy speaks, listens, and formats confirmations in your chosen language.</p>
+        <div id="langModalGrid" class="form-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/i18n.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

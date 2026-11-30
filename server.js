@@ -3,6 +3,7 @@ const path = require('path');
 const { parseCustomerVoice, parseVendorVoice } = require('./src/voiceParser');
 const { transcribeAudioCloud, parseCustomerWithLLM } = require('./src/aiProviders');
 const { createSeedState, loadState, saveState } = require('./src/store');
+const { getTemplate, formatRouteSummary, getLocalizedProduct } = require('./src/replyFormatter');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -27,16 +28,7 @@ function buildRouteSummary() {
     if (c.tomorrowPaused) bucket.paused.push(`Flat ${c.flat}`);
   }
 
-  const parts = Object.values(lanes).map((l) => {
-    const items = [];
-    if (l.toned) items.push(`${l.toned} liter toned`);
-    if (l.fullCream) items.push(`${l.fullCream} liter full cream`);
-    if (l.extras) items.push(`${l.extras} extra packets`);
-    const pausedNote = l.paused.length ? `, ${l.paused.join(', ')} paused for tomorrow` : '';
-    return `${l.lane}: ${items.join(', ')}${pausedNote}`;
-  });
-
-  return parts.join('. ') + '.';
+  return formatRouteSummary(Object.values(lanes), state.settings.language);
 }
 
 function computeAnalytics() {
@@ -457,25 +449,32 @@ app.post('/api/voice/customer', async (req, res) => {
     });
   }
 
+  const lang = state.settings.language || 'en-IN';
+  const tpl = getTemplate(lang);
+
   if (!parsed.understood) {
+    const reply = parsed.reason === 'empty_or_noisy' ? tpl.noisy : tpl.unrecognized;
     state.voiceLogs.unshift({
       id: Date.now().toString(),
       role: 'customer',
       speaker: customer.name,
       transcript,
-      reply: parsed.spokenReply,
+      reply,
       status: 'retry',
       timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
     });
     saveState(state);
-    return res.json({ ok: false, spokenReply: parsed.spokenReply, state: getPublicState() });
+    return res.json({ ok: false, spokenReply: reply, state: getPublicState() });
   }
 
   if (parsed.needsConfirmation && !confirmed) {
+    const first = parsed.actions[0];
+    const { prodName, unitName } = getLocalizedProduct(lang, first.productId, first.productName, first.unit);
+    const dayLabel = first.day === 'today' ? tpl.todayWord : tpl.tomorrowWord;
     return res.json({
       ok: true,
       needsConfirmation: true,
-      spokenReply: parsed.confirmationPrompt,
+      spokenReply: tpl.confirmLarge(dayLabel, first.quantity, unitName, prodName),
       pendingTranscript: transcript,
       state: getPublicState()
     });
@@ -491,18 +490,18 @@ app.post('/api/voice/customer', async (req, res) => {
   for (const action of parsed.actions) {
     if (action.type === 'check_bill') {
       const due = Math.max(0, customer.monthlyBill - customer.cashPaid);
-      replyParts.push(
-        `${customer.name}, aapka total monthly bill ₹${customer.monthlyBill} hai, ₹${customer.cashPaid} jama ho chuka hai, aur ₹${due} baaki hai.`
-      );
+      replyParts.push(tpl.billReply(customer.name, customer.monthlyBill, customer.cashPaid, due));
     } else if (action.type === 'pause') {
+      const { prodName } = getLocalizedProduct(lang, action.productId, action.productName, action.unit);
       if (action.day === 'tomorrow') {
         customer.tomorrowPaused = true;
-        replyParts.push(`Kal subah ka ${action.productName} pause kar diya hai`);
+        replyParts.push(tpl.pauseTomorrow(prodName));
       } else {
         customer.todayStatus = 'skipped';
-        replyParts.push(`Aaj ka ${action.productName} skip kar diya hai`);
+        replyParts.push(tpl.pauseToday(prodName));
       }
     } else if (action.type === 'add_once') {
+      const { prodName, unitName } = getLocalizedProduct(lang, action.productId, action.productName, action.unit);
       customer.extraOrders.push({
         day: action.day,
         productId: action.productId,
@@ -512,9 +511,7 @@ app.post('/api/voice/customer', async (req, res) => {
       const addedCost = Math.round(action.quantity * action.price);
       customer.monthlyBill += addedCost;
       if (action.day === 'tomorrow') customer.tomorrowPaused = false;
-      replyParts.push(
-        `${action.day === 'today' ? 'Aaj' : 'Kal'} ke liye ${action.quantity} ${action.unit} ${action.productName} (₹${addedCost}) add ho gaya`
-      );
+      replyParts.push(tpl.addOnce(action.day, action.quantity, unitName, prodName, addedCost));
     }
   }
 
@@ -522,7 +519,7 @@ app.post('/api/voice/customer', async (req, res) => {
   const spokenReply =
     parsed.actions[0].type === 'check_bill'
       ? replyParts[0]
-      : `Theek hai! ${replyParts.join(', aur ')}. Abhi balance due: ₹${dueNow}.`;
+      : tpl.customerWrap(replyParts, dueNow);
 
   state.voiceLogs.unshift({
     id: Date.now().toString(),
@@ -548,18 +545,22 @@ app.post('/api/voice/vendor', (req, res) => {
   const { transcript } = req.body || {};
   const parsed = parseVendorVoice(transcript);
 
+  const lang = state.settings.language || 'en-IN';
+  const tpl = getTemplate(lang);
+
   if (!parsed.understood) {
+    const reply = parsed.reason === 'no_flat' ? tpl.vendorNoFlat : tpl.vendorNoisy;
     state.voiceLogs.unshift({
       id: Date.now().toString(),
       role: 'vendor',
       speaker: 'Vendor',
       transcript,
-      reply: parsed.spokenReply,
+      reply,
       status: 'retry',
       timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
     });
     saveState(state);
-    return res.json({ ok: false, spokenReply: parsed.spokenReply, state: getPublicState() });
+    return res.json({ ok: false, spokenReply: reply, state: getPublicState() });
   }
 
   if (parsed.type === 'read_route') {
@@ -579,8 +580,7 @@ app.post('/api/voice/vendor', (req, res) => {
 
   const customer = state.customers.find((c) => c.flat === parsed.flat);
   if (!customer) {
-    const msg = `Flat ${parsed.flat} list mein nahi mila.`;
-    return res.json({ ok: false, spokenReply: msg, state: getPublicState() });
+    return res.json({ ok: false, spokenReply: tpl.vendorNotFound(parsed.flat), state: getPublicState() });
   }
 
   const undoId = `undo_${Date.now()}`;
@@ -592,7 +592,7 @@ app.post('/api/voice/vendor', (req, res) => {
   let spokenReply = '';
   if (parsed.type === 'mark_missed') {
     customer.todayStatus = 'missed';
-    spokenReply = `Flat ${customer.flat} (${customer.name}) not home mark kar diya hai.`;
+    spokenReply = tpl.vendorMissed(customer.flat, customer.name);
   } else {
     customer.todayStatus = 'delivered';
     if (parsed.cashPaid > 0) {
@@ -609,9 +609,9 @@ app.post('/api/voice/vendor', (req, res) => {
         timestamp: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
       });
       const remaining = Math.max(0, customer.monthlyBill - customer.cashPaid);
-      spokenReply = `Flat ${customer.flat} delivered, ₹${parsed.cashPaid} cash jama hua. Baaki udhaar: ₹${remaining}.`;
+      spokenReply = tpl.vendorDeliveredCash(customer.flat, parsed.cashPaid, remaining);
     } else {
-      spokenReply = `Flat ${customer.flat} (${customer.name}) delivered mark ho gaya.`;
+      spokenReply = tpl.vendorDelivered(customer.flat, customer.name);
     }
   }
 
