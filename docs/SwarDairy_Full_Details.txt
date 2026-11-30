@@ -1,0 +1,124 @@
+================================================================================
+SWARDAIRY — FULL PROJECT DETAILS
+Hackathon: India Runs on Voice (Scaler x Wispr Flow)
+Track: Livelihoods and Small Business
+GitHub Repo: https://github.com/gitdevelopers007/SwarDairy
+================================================================================
+
+1. OVERVIEW & IDEA
+--------------------------------------------------------------------------------
+SwarDairy is a two-sided, voice-first daily milk and neighborhood dairy/kirana
+assistant built for India ("Bharat"). It brings the simplicity of India's
+LPG gas-booking call to 100M+ daily milk-buying households and 1M+ local
+milkmen (doodhwalas) and dairy booths.
+
+- Problem:
+  Every morning, millions of Indian households buy 0.5–2L of milk and dairy
+  items from local vendors. Pausing delivery while travelling, adding curd, or
+  checking monthly bills leads to 6 AM phone calls, missed WhatsApp messages,
+  wasted milk, and month-end billing disputes. Meanwhile, local vendors ride
+  two-wheelers with wet hands at 5:30 AM and cannot read 60+ text messages or
+  maintain paper udhaar diaries accurately.
+
+- Solution (Two-Sided Voice Loop):
+  1) Customer Voice & IVR Call-to-Book: Households speak naturally in Hinglish
+     or regional languages (e.g., "Kal subah 1 liter toned milk pause karo, aur
+     aaj shaam 2 packet dahi bhejo"). SwarDairy parses multi-intent commands,
+     updates subscriptions/ledger, speaks back confirmation, and offers 1-tap
+     Undo + large-order safety checks (>5L/pkts).
+  2) Vendor 5:30 AM Hands-Free Route: The app reads aloud a grouped street/lane
+     delivery summary ("Lane 1: 3L toned; Flat 204 paused tomorrow"). After each
+     drop, the vendor speaks: "Flat 102 delivered, 60 rupees cash" or "Flat 105
+     not home" to update delivery status and monthly udhaar in real time.
+
+2. KEY FEATURES IMPLEMENTED
+--------------------------------------------------------------------------------
+- 12 Indian Languages + Code-Switching:
+  Supports Hinglish/English (en-IN), Hindi (hi-IN), Telugu (te-IN), Tamil
+  (ta-IN), Kannada (kn-IN), Malayalam (ml-IN), Bengali (bn-IN), Marathi (mr-IN),
+  Gujarati (gu-IN), Punjabi (pa-IN), Odia (or-IN), and Urdu (ur-IN).
+- Multi-Intent Voice Parser (Zero-Key Ready):
+  Deterministic NLP engine (src/voiceParser.js) handles multi-clause commands,
+  Indian number words (ek, do, aadha, okati, rendu, ondu), regional dairy terms
+  (doodh/paalu/haalu, dahi/perugu/thayir/mosaru/doi, chaas/majjiga/tak/ghol),
+  bill/udhaar queries, noise/retry prompts, and safety confirmations.
+- Hybrid AI & Wispr Flow Integration (src/aiProviders.js):
+  Optional runtime or .env support for WISPR_API_KEY, GEMINI_API_KEY, and
+  OPENAI_API_KEY (Whisper + GPT-4o-mini / Gemini 2.0 Flash). Falls back
+  automatically to Web Speech API + Built-in 12-Language NLP with zero keys.
+- 3 Interactive Modes in UI:
+  1) Customer Voice (live mic with volume meter, quick tests, 1-tap Undo, live
+     household plan & udhaar card).
+  2) IVR Call-to-Book Simulator (toll-free 1800-SWAR-MILK LPG-style voice flow).
+  3) Vendor Morning Route (Read Route Aloud + voice delivery/cash logging +
+     live delivery & udhaar checklist).
+- Full Settings Modal:
+  Configure Provider Mode (Auto / Built-in NLP / Cloud AI), Large-Order Safety
+  Threshold, Voice Reply Speed (0.7x-1.5x), Morning Route Time, optional API
+  keys (in-memory only), live dairy catalog prices (INR), and add new households.
+
+3. TECH STACK & REPOSITORY STRUCTURE
+--------------------------------------------------------------------------------
+- Runtime: Node.js 20+ (Express 4) + Vanilla HTML/CSS/JS frontend
+- Voice Input/Output: Browser Web Speech API (SpeechRecognition &
+  speechSynthesis) + MediaRecorder + AudioContext live volume meter
+- Containerization: Docker + Docker Compose (starts cleanly with zero .env keys)
+
+Files:
+- server.js                     Express API, state, settings, undo, route builder
+- src/voiceParser.js            12-language Hinglish/regional NLP intent parser
+- src/aiProviders.js            Optional Wispr Flow, Gemini, OpenAI integration
+- public/index.html             3-mode UI + Settings modal
+- public/styles.css             Responsive styling + live mic meter + IVR UI
+- public/app.js                 Mic capture, Web Speech, TTS, Settings wiring
+- tests/voiceParser.test.js     Unit tests for parser intents & edge cases
+- Dockerfile                    node:20-alpine container with healthcheck
+- docker-compose.yml            Single-command startup on port 3000
+- .env.example                  Optional env vars template (no real keys)
+- docs/SwarDairy_Pitch_Deck.html 7-slide printable Pitch Deck (selectable text)
+- docs/YouTube_Demo_Script.md   2m 30s live voice demo script
+
+4. API ENDPOINTS
+--------------------------------------------------------------------------------
+- GET  /api/health              Docker healthcheck
+- GET  /api/state               Full app state, products, customers, route, logs
+- POST /api/settings            Update language, speed, threshold, keys, prices
+- POST /api/customers           Add new household to morning route
+- POST /api/customer/select     Switch active household
+- POST /api/voice/transcribe    Cloud STT endpoint (Gemini/OpenAI/Wispr audio)
+- POST /api/voice/customer      Parse & execute customer voice command
+- POST /api/voice/vendor        Parse & execute vendor route/delivery command
+- POST /api/undo/:id            1-tap undo of last voice action
+- POST /api/reset               Reset demo data
+
+5. RUNNING LOCALLY OR WITH DOCKER
+--------------------------------------------------------------------------------
+Docker Compose (Zero API Keys Required):
+  docker compose up --build
+  Open http://localhost:3000
+
+Local Node.js:
+  npm install
+  npm test
+  PORT=8080 node server.js
+  Open http://localhost:8080 (use Chrome or Edge for live Web Speech mic)
+
+6. MARKET, DEPENDENCIES & GO-TO-MARKET (PITCH SUMMARY)
+--------------------------------------------------------------------------------
+- TAM: 100M+ daily milk-buying households + 1.2M+ local dairy/kirana vendors.
+- Differentiation: Country Delight/BigBasket sell their own D2C milk; SwarDairy
+  is B2B2C SaaS empowering independent local doodhwalas and kirana booths.
+- Third-Party Dependencies & Risks:
+  * Wispr Flow / Whisper STT (per-minute cost -> mitigated by Web Speech API +
+    built-in zero-key NLP fallback).
+  * LLM Intent Parser (token cost/latency -> mitigated by deterministic local
+    parser handling 85%+ standard intents at INR 0).
+  * Telephony/IVR via Exotel/Twilio (INR 0.40-0.80/min -> mitigated by <20s
+    calls and app voice for smartphone users).
+  * Web Speech Synthesis (free on-device; regional voice quality varies).
+- Go-To-Market:
+  * Phase 1: Pilot with 20 dairy booths (~1,500 households) in Hyderabad &
+    Bengaluru via QR crate stickers & toll-free IVR number.
+  * Phase 2: Free for households; INR 199/month SaaS for vendors; partner with
+    regional dairy cooperatives.
+================================================================================

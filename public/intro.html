@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#071b1b" />
+<title>SwarDairy — A smarter way to run the morning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root{--ink:#071b1b;--ink2:#0b2826;--teal:#11b99a;--mint:#b8f5df;--cream:#f4f4ec;--paper:#fbfcf8;--muted:#8da6a0;--line:rgba(255,255,255,.13);--display:"Space Grotesk",sans-serif;--body:"Manrope",sans-serif;--mono:"DM Mono",monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;background:var(--ink)}body{margin:0;background:var(--ink);color:var(--cream);font-family:var(--body);overflow-x:hidden}button,a{font:inherit}button{cursor:pointer}.noise{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:.045;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+.topbar{position:fixed;z-index:30;top:0;left:0;width:100%;height:76px;padding:0 clamp(20px,5vw,76px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(7,27,27,.68);backdrop-filter:blur(18px)}.brand{display:flex;align-items:center;gap:12px;color:white;text-decoration:none;font-weight:800;letter-spacing:-.05em;font-size:20px}.brand-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#d9fff1,#59d6b5);display:grid;place-items:center;color:#07352e;box-shadow:0 0 30px #11b99a44}.brand-mark svg{width:20px}.top-meta{display:flex;align-items:center;gap:22px;color:#a8bfba;font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase}.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#40e6b4;margin-right:8px;box-shadow:0 0 12px #40e6b4}
+.progress-shell{position:fixed;z-index:31;top:75px;left:0;width:100%;height:2px;background:#ffffff12}.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#11b99a,#b8f5df);box-shadow:0 0 14px #11b99a}
+.stage{position:relative;min-height:100svh;overflow:hidden}.slide{display:none;min-height:100svh;padding:130px clamp(22px,8vw,120px) 100px;position:relative;isolation:isolate}.slide.active{display:flex;flex-direction:column;justify-content:center}.eyebrow{font:11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--teal);display:flex;align-items:center;gap:12px}.eyebrow:before{content:"";width:28px;height:1px;background:var(--teal)}h1,h2,h3,p{margin-top:0}h1,h2,h3{font-family:var(--display);letter-spacing:-.065em}h1{font-size:clamp(54px,9vw,128px);line-height:.92;max-width:900px;margin:28px 0}h2{font-size:clamp(42px,6vw,82px);line-height:.98;margin:20px 0 22px;max-width:900px}h3{font-size:clamp(22px,2.5vw,32px);line-height:1.05}.lead{font-size:clamp(16px,1.6vw,20px);line-height:1.75;color:#b3c7c1;max-width:610px}.accent{color:var(--mint)}.outline{color:transparent;-webkit-text-stroke:1px rgba(184,245,223,.75)}.hero{background:radial-gradient(ellipse at 72% 44%,#0e655544 0,transparent 34%),radial-gradient(ellipse at 12% 80%,#0c514733 0,transparent 32%),var(--ink)}.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:30px;min-height:calc(100svh - 230px)}.hero-copy{position:relative;z-index:2}.hero-copy .lead{max-width:530px}.hero-kicker{margin-top:34px;display:flex;align-items:center;gap:12px;color:#8ea9a1;font:10px var(--mono);letter-spacing:.12em;text-transform:uppercase}.hero-kicker span{height:1px;width:44px;background:#41665d}.hero-art{height:min(650px,70vh);min-height:430px;position:relative;display:grid;place-items:center;perspective:1200px}.orb{position:absolute;width:min(37vw,450px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b8f5df 0,#2caa8c 20%,#0b5148 52%,#092d2b 70%);filter:drop-shadow(0 30px 80px #11b99a44);opacity:.9;animation:orbfloat 7s ease-in-out infinite}.orb:after{content:"";position:absolute;inset:9%;border:1px solid #d7fff355;border-radius:50%;transform:rotateX(70deg) rotateZ(-25deg);box-shadow:0 0 70px #9fffe622}.phone{position:relative;z-index:2;width: min(270px,56vw);height:530px;max-height:66vh;min-height:420px;border:1px solid #d9fff366;border-radius:42px;padding:10px;background:linear-gradient(145deg,#e9fff7,#7aa99c 30%,#0a2422 31%,#071b1b);box-shadow:0 35px 100px #0009,0 0 0 7px #ffffff09;transform:rotateY(-14deg) rotateX(5deg);animation:phonefloat 6s ease-in-out infinite}.phone-screen{height:100%;border-radius:32px;background:#f4f7f1;color:#0b2925;padding:20px 16px;overflow:hidden;position:relative}.phone-notch{width:76px;height:17px;border-radius:20px;background:#092421;margin:-12px auto 18px}.phone-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800}.phone-greeting{margin:30px 0 16px;font:700 25px var(--display);letter-spacing:-.06em}.phone-sub{font-size:10px;color:#6a8179}.voice-card{margin-top:22px;background:#0b6f5d;border-radius:19px;padding:18px;color:white;box-shadow:0 12px 25px #0b6f5d33}.voice-card small{font-size:9px;opacity:.7;letter-spacing:.1em}.wave{height:42px;display:flex;align-items:center;justify-content:center;gap:4px;margin:10px 0}.wave i{width:3px;border-radius:5px;background:#a8ffe1;animation:wave 1s ease-in-out infinite alternate}.wave i:nth-child(3n){animation-delay:.2s}.wave i:nth-child(2n){animation-delay:.4s}.order-mini{background:white;border:1px solid #e1e9e2;border-radius:14px;padding:13px;margin-top:12px;font-size:10px}.order-mini b{display:block;font-size:12px;margin-bottom:5px}.phone-cta{margin-top:14px;border-radius:30px;background:#b9f1dc;padding:12px;text-align:center;font-size:10px;font-weight:800}.float-tag{position:absolute;z-index:3;background:#f4f7f1;color:#123b33;border:1px solid #d6eee4;border-radius:13px;padding:12px 15px;box-shadow:0 15px 35px #0004;font-size:11px;font-weight:800}.float-tag small{display:block;color:#719087;font:9px var(--mono);margin-top:4px}.tag-one{top:18%;left:0;animation:tagfloat 5s ease-in-out infinite}.tag-two{bottom:17%;right:0;animation:tagfloat 6s ease-in-out infinite reverse}.scroll-hint{position:absolute;bottom:32px;left:clamp(22px,8vw,120px);display:flex;align-items:center;gap:13px;color:#72918a;font:10px var(--mono);letter-spacing:.14em;text-transform:uppercase}.scroll-hint:before{content:"";width:34px;height:1px;background:#72918a}
+.nav-controls{position:fixed;z-index:40;bottom:26px;right:clamp(20px,5vw,76px);display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #ffffff1c;background:#092321d9;backdrop-filter:blur(18px);border-radius:18px;box-shadow:0 12px 50px #0005}.nav-count{font:11px var(--mono);color:#8eaaa2;padding:0 12px;min-width:64px;text-align:center}.nav-btn{border:1px solid #ffffff22;background:#ffffff09;color:#e8f5ef;border-radius:11px;padding:12px 17px;font-weight:700;font-size:12px;transition:.25s}.nav-btn:hover{background:#ffffff18;transform:translateY(-2px)}.nav-btn.primary{background:var(--teal);border-color:var(--teal);color:#062a24;min-width:116px}.nav-btn.primary:hover{background:#8de9ca}.skip{position:fixed;z-index:40;bottom:39px;left:clamp(22px,5vw,76px);border:0;background:none;color:#7f9c93;font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase}.skip:hover{color:white}
+.slide-problem{background:var(--cream);color:var(--ink)}.slide-problem .eyebrow{color:#13866e}.slide-problem .lead{color:#536c64}.problem-layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(35px,8vw,120px);align-items:center}.problem-stack{display:grid;gap:12px}.problem-item{display:flex;align-items:center;gap:17px;padding:19px 20px;border:1px solid #d7e1d9;border-radius:16px;background:#fff9;transform:translateX(30px);opacity:0}.problem-icon{width:42px;height:42px;flex:none;border-radius:12px;background:#e9eeea;display:grid;place-items:center;font-size:19px}.problem-item b{font-size:14px}.problem-item small{display:block;color:#71827a;font-size:11px;margin-top:4px}.transform-arrow{font:10px var(--mono);letter-spacing:.16em;color:#13866e;margin:10px 0;text-transform:uppercase}
+.dual{background:radial-gradient(ellipse at 50% 100%,#0d655533,transparent 45%),#081e1d}.dual-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:35px}.persona{position:relative;min-height:340px;border:1px solid #ffffff20;border-radius:24px;padding:30px;overflow:hidden;background:linear-gradient(145deg,#ffffff0c,#ffffff03);transition:.35s}.persona:hover{transform:translateY(-7px);border-color:#5ee1bd88;box-shadow:0 25px 70px #0004}.persona-number{font:10px var(--mono);color:#7f9e94;letter-spacing:.15em}.persona h3{margin:28px 0 12px}.persona p{color:#9bb2aa;line-height:1.7;font-size:13px;max-width:390px}.persona-visual{position:absolute;right:20px;bottom:15px;width:45%;height:150px;opacity:.9}.mini-phone{position:absolute;right:40px;bottom:-45px;width:115px;height:190px;border-radius:20px;border:1px solid #b6f8df88;background:linear-gradient(160deg,#dffff2,#4ba98e 35%,#0a3630 36%);transform:rotate(-9deg);box-shadow:0 15px 40px #0006}.mini-phone:before{content:"";position:absolute;inset:9px;border-radius:14px;background:linear-gradient(#f8fff9 0 48%,#d5f5e7 48%)}.route-lines{position:absolute;right:10px;bottom:10px;width:180px;height:130px;border:1px dashed #58d7b2;border-radius:50%;transform:rotate(-25deg)}.route-lines:before,.route-lines:after{content:"";position:absolute;border:1px solid #58d7b255;border-radius:50%;inset:18px -15px}.route-pin{position:absolute;right:88px;bottom:72px;width:15px;height:15px;border-radius:50% 50% 50% 0;background:#a5f4d7;transform:rotate(-45deg);box-shadow:0 0 20px #58d7b2}
+.tech{background:#f0f5ef;color:var(--ink)}.tech .eyebrow{color:#13866e}.tech .lead{color:#60766e}.tech-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:35px}.tech-card{padding:22px 18px;border:1px solid #d9e5dc;border-radius:18px;background:#fbfdf9;min-height:190px;transition:.3s}.tech-card:hover{transform:translateY(-6px);box-shadow:0 18px 35px #173d2b12}.tech-card .n{font:10px var(--mono);color:#13866e}.tech-card .symbol{font-size:24px;margin:20px 0 12px}.tech-card h3{font-size:18px;letter-spacing:-.04em;margin:0 0 8px}.tech-card p{font-size:11px;line-height:1.6;color:#6d8077;margin:0}
+.flow{background:radial-gradient(ellipse at 50% 55%,#0f4c4233,transparent 50%),#071b1b}.flow-track{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:60px;position:relative}.flow-track:before{content:"";position:absolute;top:32px;left:9%;right:9%;height:1px;background:linear-gradient(90deg,transparent,#2e927b,#b8f5df,#2e927b,transparent)}.flow-step{position:relative;text-align:center;padding:0 14px}.flow-icon{position:relative;z-index:2;margin:0 auto 25px;width:66px;height:66px;border-radius:22px;border:1px solid #61d7b455;background:#0d302b;display:grid;place-items:center;font-size:23px;box-shadow:0 0 35px #11b99a1c}.flow-step h3{font-size:18px;letter-spacing:-.04em}.flow-step p{font-size:11px;line-height:1.65;color:#8ca69d;max-width:190px;margin:0 auto}.flow-step .step-no{font:10px var(--mono);color:#49cba5;letter-spacing:.15em;margin-bottom:10px}
+.final{background:radial-gradient(ellipse at 50% 50%,#12655255,transparent 48%),var(--ink);text-align:center;align-items:center}.final h2{max-width:900px}.final .lead{margin:0 auto 30px}.final-mark{width:84px;height:84px;border-radius:28px;background:linear-gradient(145deg,#d9fff1,#46caa5);display:grid;place-items:center;margin:0 auto 30px;box-shadow:0 0 80px #11b99a55}.final-mark svg{width:48px;height:48px}.enter-btn{display:inline-flex;align-items:center;gap:14px;background:var(--mint);color:#062c25;border:0;border-radius:999px;padding:17px 25px 17px 30px;font-weight:800;box-shadow:0 15px 50px #11b99a33;transition:.3s}.enter-btn:hover{transform:translateY(-4px);box-shadow:0 22px 60px #11b99a55}.enter-btn span{font-size:20px}.final-note{font:10px var(--mono);color:#6e8d83;margin-top:22px;letter-spacing:.1em}
+@keyframes orbfloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-18px) scale(1.035)}}@keyframes phonefloat{0%,100%{transform:translateY(0) rotateY(-14deg) rotateX(5deg)}50%{transform:translateY(-13px) rotateY(-10deg) rotateX(2deg)}}@keyframes tagfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}@keyframes wave{from{height:7px}to{height:34px}}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr .8fr}.hero-art{min-height:380px}.phone{height:460px;min-height:380px}.tech-grid{grid-template-columns:repeat(2,1fr)}.problem-layout{gap:35px}.persona{min-height:370px}}
+@media(max-width:650px){.topbar{height:64px;padding:0 18px}.progress-shell{top:63px}.top-meta{font-size:9px;gap:0}.top-meta .hide-mobile{display:none}.slide{padding:105px 22px 105px}.hero-grid{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}.hero h1{font-size:clamp(54px,15vw,82px);margin:22px 0}.hero-art{width:100%;height:390px;min-height:390px;margin-top:8px}.orb{width:260px}.phone{width:190px;height:370px;min-height:0;border-radius:32px}.phone-screen{border-radius:24px;padding:14px 12px}.phone-greeting{font-size:20px;margin:20px 0 10px}.voice-card{padding:12px;margin-top:14px}.order-mini{padding:9px}.float-tag{font-size:9px;padding:9px}.tag-one{left:0;top:18%}.tag-two{right:0;bottom:12%}.scroll-hint{display:none}.problem-layout{grid-template-columns:1fr}.problem-stack{gap:8px}.problem-item{padding:14px}.dual-grid{grid-template-columns:1fr}.persona{min-height:300px}.tech-grid{grid-template-columns:1fr 1fr;gap:8px}.tech-card{padding:16px 13px;min-height:185px}.tech-card h3{font-size:16px}.flow-track{grid-template-columns:1fr 1fr;row-gap:35px;margin-top:40px}.flow-track:before{display:none}.flow-step{padding:0 5px}.flow-icon{width:58px;height:58px}.nav-controls{right:12px;bottom:12px;gap:5px;padding:6px}.nav-btn{padding:11px 12px;font-size:11px}.nav-btn.primary{min-width:90px}.nav-count{min-width:48px;padding:0 5px;font-size:10px}.skip{left:18px;bottom:27px;font-size:9px}.topbar .brand{font-size:17px}.brand-mark{width:30px;height:30px}.final h2{font-size:48px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="SwarDairy home">
+    <span class="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3C13 9 7 15 7 21a9 9 0 0 0 18 0c0-6-6-12-9-18Z" fill="#08745f"/><path d="M11 21c.5 3 2.3 4.5 5 5" stroke="#dffff2" stroke-width="2" stroke-linecap="round"/></svg></span>
+    SwarDairy
+  </a>
+  <div class="top-meta"><span><i class="live-dot"></i>VOICE-FIRST DAIRY OS</span><span class="hide-mobile">INDIA · BUILT FOR EVERY MORNING</span></div>
+</header>
+<div class="progress-shell"><div class="progress-fill" id="progress"></div></div>
+<main class="stage" id="stage">
+  <section class="slide hero active" data-name="Welcome">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">A new rhythm for everyday dairy</div>
+        <h1>Your morning.<br><span class="accent">Reimagined.</span></h1>
+        <p class="lead">Meet SwarDairy — the voice-first daily dairy companion connecting neighbourhood households and local milk vendors. Less chasing. Fewer missed orders. A smoother morning for everyone.</p>
+        <div class="hero-kicker"><span></span> BUILT FOR BHARAT · DESIGNED FOR REAL LIFE</div>
+      </div>
+      <div class="hero-art" aria-label="Floating SwarDairy app preview">
+        <div class="orb"></div>
+        <div class="float-tag tag-one">12 LANGUAGES<small>Speak the way you live</small></div>
+        <div class="phone">
+          <div class="phone-screen">
+            <div class="phone-notch"></div>
+            <div class="phone-head"><span>☀️ Good morning</span><span>•••</span></div>
+            <div class="phone-greeting">What do you<br>need today?</div>
+            <div class="phone-sub">Your daily dairy, just a conversation away.</div>
+            <div class="voice-card"><small>SWARDAIRY VOICE</small><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b style="font-size:12px">Listening to your order…</b></div>
+            <div class="order-mini"><b>Today's order</b>🥛 Toned milk · 1 litre<br>🧈 Curd · 1 packet</div>
+            <div class="phone-cta">Confirm my order ↗</div>
+          </div>
+        </div>
+        <div class="float-tag tag-two">ORDER CONFIRMED ✓<small>Clear. Simple. Sorted.</small></div>
+      </div>
+    </div>
+    <div class="scroll-hint">Your introduction starts here</div>
+  </section>
+
+  <section class="slide slide-problem" data-name="The problem">
+    <div class="problem-layout">
+      <div>
+        <div class="eyebrow">01 / The everyday friction</div>
+        <h2>Small daily tasks.<br><span style="color:#14866e">A big daily mess.</span></h2>
+        <p class="lead">A missed pause request. An unread message. A delivery nobody marked. A handwritten balance that doesn't add up. The morning routine deserves better.</p>
+        <div class="transform-arrow">From scattered communication → one connected flow</div>
+      </div>
+      <div class="problem-stack">
+        <div class="problem-item"><span class="problem-icon">📞</span><div><b>Repeated early-morning calls</b><small>Customers trying to change orders before delivery.</small></div></div>
+        <div class="problem-item"><span class="problem-icon">💬</span><div><b>Orders buried in chat messages</b><small>Important instructions lost in busy WhatsApp threads.</small></div></div>
+        <div class="problem-item"><span class="problem-icon">📒</span><div><b>Manual udhaar calculations</b><small>Paper records make monthly reconciliation harder.</small></div></div>
+        <div class="problem-item"><span class="problem-icon">🛵</span><div><b>Vendors juggling routes and updates</b><small>Wet hands, busy streets and no time to type.</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide dual" data-name="Two-sided platform">
+    <div class="eyebrow">02 / One platform. Two experiences.</div>
+    <h2>Designed for both sides<br>of the <span class="accent">morning.</span></h2>
+    <p class="lead">Customers get a natural way to manage daily orders. Vendors get a hands-free way to deliver, collect and keep records in sync.</p>
+    <div class="dual-grid">
+      <article class="persona">
+        <div class="persona-number">01 — FOR HOUSEHOLDS</div>
+        <h3>Just say what<br>you need.</h3>
+        <p>Speak an order, pause a delivery, add dairy products, ask about your bill and hear a clear confirmation. No complicated forms.</p>
+        <div class="persona-visual"><div class="mini-phone"></div></div>
+      </article>
+      <article class="persona">
+        <div class="persona-number">02 — FOR LOCAL VENDORS</div>
+        <h3>Keep moving.<br>Stay in control.</h3>
+        <p>Hear a grouped morning route, report deliveries by voice, record cash collection and keep household balances updated.</p>
+        <div class="persona-visual"><div class="route-lines"></div><div class="route-pin"></div></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="slide tech" data-name="What powers it">
+    <div class="eyebrow">03 / Under the voice</div>
+    <h2>Natural language in.<br><span style="color:#13866e">Useful action out.</span></h2>
+    <p class="lead">SwarDairy is designed around the way people actually speak — including regional dairy vocabulary, mixed-language sentences and everyday shorthand.</p>
+    <div class="tech-grid">
+      <article class="tech-card"><div class="n">CAPABILITY / 01</div><div class="symbol">🌐</div><h3>Multilingual voice</h3><p>Designed for 12 Indian languages, Hinglish and regional dairy vocabulary.</p></article>
+      <article class="tech-card"><div class="n">CAPABILITY / 02</div><div class="symbol">🧠</div><h3>Multi-intent parsing</h3><p>Understand multiple instructions in one sentence and turn them into structured actions.</p></article>
+      <article class="tech-card"><div class="n">CAPABILITY / 03</div><div class="symbol">✓</div><h3>Safer actions</h3><p>Large-order checks, confirmation prompts and undo support for important changes.</p></article>
+      <article class="tech-card"><div class="n">CAPABILITY / 04</div><div class="symbol">⚡</div><h3>Hybrid-ready engine</h3><p>Built-in zero-key parsing with optional cloud AI provider integrations.</p></article>
+    </div>
+    <p style="font:10px var(--mono);color:#81948a;margin-top:22px">PRODUCT NOTE · Speech recognition, language coverage and provider availability depend on the configured runtime and browser.</p>
+  </section>
+
+  <section class="slide flow" data-name="How it works">
+    <div class="eyebrow">04 / The connected loop</div>
+    <h2>One voice request.<br><span class="accent">A whole workflow.</span></h2>
+    <p class="lead">See how a simple customer instruction can travel through the product — from an interpreted order to a completed delivery and an updated ledger.</p>
+    <div class="flow-track">
+      <div class="flow-step"><div class="step-no">STEP 01</div><div class="flow-icon">🎙️</div><h3>Speak</h3><p>“Tomorrow, pause one litre of milk.”</p></div>
+      <div class="flow-step"><div class="step-no">STEP 02</div><div class="flow-icon">✦</div><h3>Understand</h3><p>Recognise intent, date, quantity and product.</p></div>
+      <div class="flow-step"><div class="step-no">STEP 03</div><div class="flow-icon">🛵</div><h3>Deliver</h3><p>Vendor sees the route and marks the delivery.</p></div>
+      <div class="flow-step"><div class="step-no">STEP 04</div><div class="flow-icon">₹</div><h3>Reconcile</h3><p>Update collection and household ledger records.</p></div>
+    </div>
+  </section>
+
+  <section class="slide final" data-name="Enter SwarDairy">
+    <div class="final-mark"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 5C26 17 13 29 13 42a19 19 0 0 0 38 0C51 29 38 17 32 5Z" fill="#08745f"/><path d="M22 42c1 6 4.5 9 10 10" stroke="#dffff2" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="eyebrow">Your morning, made simpler</div>
+    <h2>Less coordination.<br><span class="accent">More connection.</span></h2>
+    <p class="lead">The introduction ends here. Your SwarDairy workspace is ready when you are.</p>
+    <button class="enter-btn" id="enterApp">Enter SwarDairy <span>↗</span></button>
+    <div class="final-note">VOICE-FIRST · COMMUNITY-POWERED · BUILT FOR BHARAT</div>
+  </section>
+</main>
+<button class="skip" id="skipBtn">Skip introduction ↗</button>
+<nav class="nav-controls" aria-label="Introduction navigation">
+  <button class="nav-btn" id="prevBtn" aria-label="Previous slide">←</button>
+  <div class="nav-count"><span id="current">01</span> / <span id="total">06</span></div>
+  <button class="nav-btn primary" id="nextBtn">Next <span aria-hidden="true">→</span></button>
+</nav>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const progress = document.getElementById('progress');
+  const current = document.getElementById('current');
+  const total = document.getElementById('total');
+  const next = document.getElementById('nextBtn');
+  const prev = document.getElementById('prevBtn');
+  const skip = document.getElementById('skipBtn');
+  const enter = document.getElementById('enterApp');
+  let index = 0;
+  let busy = false;
+  total.textContent = String(slides.length).padStart(2,'0');
+
+  function animateIn(slide) {
+    if (!window.gsap) return;
+    const targets = slide.querySelectorAll('.eyebrow,h1,h2,.lead,.hero-art,.hero-kicker,.problem-item,.persona,.tech-card,.flow-step,.final-mark,.enter-btn');
+    gsap.fromTo(targets,{y:24,opacity:0},{y:0,opacity:1,duration:.72,stagger:.075,ease:'power3.out',clearProps:'transform,opacity'});
+    if (slide.classList.contains('hero')) gsap.fromTo('.phone',{y:35,rotateY:-22,opacity:0},{y:0,rotateY:-14,opacity:1,duration:1.1,ease:'power3.out'});
+  }
+  function show(nextIndex) {
+    if (busy) return;
+    const target = Math.max(0,Math.min(slides.length-1,nextIndex));
+    if (target === index && slides[index].classList.contains('active')) return;
+    busy = true;
+    const old = slides[index];
+    const fresh = slides[target];
+    const finish = () => {
+      old.classList.remove('active');
+      fresh.classList.add('active');
+      index = target;
+      current.textContent = String(index+1).padStart(2,'0');
+      progress.style.width = `${((index+1)/slides.length)*100}%`;
+      prev.disabled = index === 0;
+      prev.style.opacity = index === 0 ? '.35' : '1';
+      next.innerHTML = index === slides.length-1 ? 'Finish <span aria-hidden="true">↗</span>' : 'Next <span aria-hidden="true">→</span>';
+      skip.style.display = index === slides.length-1 ? 'none' : 'block';
+      animateIn(fresh);
+      busy = false;
+    };
+    if (window.gsap) gsap.to(old,{opacity:0,y:-18,duration:.24,ease:'power2.in',onComplete:()=>{old.style.opacity='';old.style.transform='';finish();}});
+    else finish();
+  }
+  function enterWorkspace(){
+    localStorage.setItem('swardairy_intro_seen','1');
+    // The existing SwarDairy application is expected at /index.html.
+    window.location.href = './index.html';
+  }
+  next.addEventListener('click',()=> index === slides.length-1 ? enterWorkspace() : show(index+1));
+  prev.addEventListener('click',()=>show(index-1));
+  skip.addEventListener('click',enterWorkspace);
+  enter.addEventListener('click',enterWorkspace);
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();if(index<slides.length-1)show(index+1);else enterWorkspace();}
+    if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(index-1);}
+    if(e.key==='Escape')enterWorkspace();
+  });
+  // Touch-friendly horizontal swipe navigation.
+  let touchX=0;
+  document.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].screenX},{passive:true});
+  document.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].screenX-touchX;
+    if(Math.abs(dx)>65){if(dx<0&&index<slides.length-1)show(index+1);if(dx>0)show(index-1);}
+  },{passive:true});
+  prev.disabled=true;prev.style.opacity='.35';
+  progress.style.width=`${100/slides.length}%`;
+  if(window.gsap && window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);}
+  animateIn(slides[0]);
+})();
+</script>
+</body>
+</html>
