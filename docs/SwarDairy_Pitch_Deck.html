@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SwarDairy — Pitch Deck (India Runs on Voice)</title>
+  <style>
+    @page { size: A4 landscape; margin: 16mm; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; margin: 0; background: #f8fafc; }
+    .slide {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 36px 44px; margin: 20px auto; max-width: 1020px; min-height: 540px;
+      page-break-after: always; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .tag { font-size: 13px; font-weight: 700; color: #1d4ed8; text-transform: uppercase; letter-spacing: 0.08em; }
+    h1 { font-size: 40px; margin: 10px 0; color: #0f172a; }
+    h2 { font-size: 28px; margin: 8px 0 18px; color: #0f172a; }
+    p, li { font-size: 17px; line-height: 1.55; color: #334155; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px; }
+    .box h3 { margin: 0 0 8px; font-size: 18px; color: #1e40af; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 15px; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; }
+    th { background: #eff6ff; color: #1e3a8a; }
+    .footer-note { font-size: 13px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+    @media print {
+      body { background: #fff; }
+      .slide { border: none; margin: 0; max-width: none; min-height: 100vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SLIDE 1 -->
+  <section class="slide">
+    <div>
+      <div class="tag">India Runs on Voice · Scaler × Wispr Flow Hackathon</div>
+      <h1>SwarDairy</h1>
+      <h2>Voice-First Daily Milk Ordering &amp; Morning Route Assistant for Bharat</h2>
+      <p>Bringing the simplicity of India's LPG gas-booking call to 100M+ daily milk households and 1M+ neighborhood dairy vendors &amp; kirana shops.</p>
+    </div>
+    <div class="box">
+      <h3>Track: Livelihoods and Small Business</h3>
+      <p>Team: SAI's Team · Built hands-free with voice-first workflows in Hinglish &amp; regional Indian languages.</p>
+    </div>
+    <div class="footer-note">Slide 1 of 7 · SwarDairy Pitch Deck (All text is selectable &amp; machine-readable PDF)</div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide">
+    <div>
+      <div class="tag">The Problem</div>
+      <h2>Daily Milk Changes Are Chaos for Both Households &amp; Vendors</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>For Households (100M+ Daily Buyers)</h3>
+          <ul>
+            <li>Pausing tomorrow's 1L milk when travelling or adding 2 packets of curd requires calling the milkman or typing in cluttered e-commerce apps.</li>
+            <li>Elders and domestic helpers struggle with multi-step app carts and English-only menus.</li>
+            <li>Missed updates lead to wasted milk packets and month-end billing arguments.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>For Local Dairy Vendors &amp; Kirana Booths</h3>
+          <ul>
+            <li>At 5:30 AM, vendors deliver 50–150 orders on two-wheelers or with wet hands—they cannot read 60 WhatsApp messages.</li>
+            <li>Paper udhaar (credit) diaries cause missed payments, disputes, and 30–45 minutes of daily manual reconciliation.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-note">Slide 2 of 7 · Problem Statement</div>
+  </section>
+
+  <!-- SLIDE 3 -->
+  <section class="slide">
+    <div>
+      <div class="tag">The Solution</div>
+      <h2>SwarDairy: Two-Sided Voice Loop (Customer + Vendor)</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>1. Customer Voice &amp; IVR Call-to-Book</h3>
+          <ul>
+            <li>Speak naturally in Hinglish/Hindi/Telugu/Tamil: <em>"Kal subah 1 liter toned milk pause karo, aaj shaam 2 packet dahi bhejo."</em></li>
+            <li>Works via 1-tap app mic or toll-free IVR call (like LPG gas booking).</li>
+            <li>Speaks back confirmation + updates monthly bill with 1-tap Undo and safety checks for large quantities (&gt;5L).</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>2. Vendor 5:30 AM Hands-Free Route</h3>
+          <ul>
+            <li>App reads out a grouped street summary aloud: <em>"Lane 1: 3L toned; Flat 204 paused tomorrow."</em></li>
+            <li>Vendor speaks updates while riding: <em>"Flat 102 delivered, 60 rupees cash."</em></li>
+            <li>Automatically updates delivery status and monthly udhaar ledger.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-note">Slide 3 of 7 · Solution &amp; Core Flow</div>
+  </section>
+
+  <!-- SLIDE 4 -->
+  <section class="slide">
+    <div>
+      <div class="tag">Addressable Market</div>
+      <h2>Massive Daily-Habit Market in India</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>TAM / SAM / SOM</h3>
+          <ul>
+            <li><strong>TAM:</strong> India's ₹16+ Lakh Crore dairy market; 100M+ urban &amp; semi-urban households buying daily milk + 1.2M+ local milkmen and dairy/kirana booths.</li>
+            <li><strong>SAM:</strong> 35M+ smartphone-accessible urban/tier-2 households and 400,000+ neighborhood dairy vendors using WhatsApp/UPI.</li>
+            <li><strong>SOM (Year 1 Target):</strong> 2,000 vendors across 5 cities (150,000+ active households).</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Why Not Country Delight or BigBasket?</h3>
+          <p>D2C apps only sell their own private-label milk with their own supply chain. <strong>SwarDairy</strong> is B2B2C SaaS empowering existing neighborhood milkmen and kirana shops to keep their customers without losing them to quick-commerce.</p>
+        </div>
+      </div>
+    </div>
+    <div class="footer-note">Slide 4 of 7 · Addressable Market &amp; Differentiation</div>
+  </section>
+
+  <!-- SLIDE 5 -->
+  <section class="slide">
+    <div>
+      <div class="tag">Third-Party Dependencies &amp; Risks</div>
+      <h2>Voice Providers, Models, APIs &amp; Cost/Availability Risks</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Dependency</th>
+            <th>Role in SwarDairy</th>
+            <th>Cost Risk</th>
+            <th>Availability / Mitigation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Wispr Flow / Whisper STT</strong></td>
+            <td>Multilingual Hinglish &amp; regional speech-to-text</td>
+            <td>Per-minute API cost scales with 5–10 sec daily calls</td>
+            <td><strong>Mitigation:</strong> Browser Web Speech API + built-in offline Hinglish NLP fallback (zero-key ready); batch short utterances.</td>
+          </tr>
+          <tr>
+            <td><strong>LLM Intent Parser (OpenAI / Gemini)</strong></td>
+            <td>Complex multi-intent &amp; code-switched parsing</td>
+            <td>Token latency &amp; API spend at high concurrency</td>
+            <td><strong>Mitigation:</strong> Deterministic rule/synonym parser handles 85%+ standard dairy intents locally at ₹0 cost.</td>
+          </tr>
+          <tr>
+            <td><strong>Telephony / IVR (Exotel / Twilio)</strong></td>
+            <td>Toll-free LPG-style call-to-book for feature phones</td>
+            <td>₹0.40–₹0.80 per call minute in India</td>
+            <td><strong>Mitigation:</strong> Keep IVR calls under 20 seconds; encourage app/WhatsApp voice notes for smartphone users.</td>
+          </tr>
+          <tr>
+            <td><strong>Web Speech Synthesis / TTS</strong></td>
+            <td>Spoken confirmations &amp; morning route readout</td>
+            <td>Free on-device (browser/OS)</td>
+            <td><strong>Risk:</strong> Regional voice quality varies by device; cache standard Hindi/English prompts for reliability.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="footer-note">Slide 5 of 7 · Third-Party Dependencies &amp; Risk Mitigation</div>
+  </section>
+
+  <!-- SLIDE 6 -->
+  <section class="slide">
+    <div>
+      <div class="tag">Go-To-Market Plan</div>
+      <h2>Wedge: Apartment Clusters &amp; Dairy Booth Distributors</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Phase 1: Hyperlocal Pilot (Months 1–3)</h3>
+          <ul>
+            <li>Onboard 20 neighborhood dairy booths &amp; milkmen serving gated societies in Hyderabad &amp; Bengaluru (~1,500 households).</li>
+            <li>Zero-friction customer onboarding: one QR sticker on milk crates / toll-free IVR number.</li>
+            <li>Measure: 80%+ voice-only completion rate and 50% drop in morning wrong deliveries.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Phase 2: Monetization &amp; Scale (Months 4–12)</h3>
+          <ul>
+            <li><strong>Free</strong> for households (high daily retention).</li>
+            <li><strong>₹199/month SaaS</strong> for vendors (automated morning route, UPI udhaar reminders, zero disputes).</li>
+            <li>Partner with regional dairy cooperatives to bundle SwarDairy for their booth networks.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-note">Slide 6 of 7 · Go-To-Market &amp; Revenue Model</div>
+  </section>
+
+  <!-- SLIDE 7 -->
+  <section class="slide">
+    <div>
+      <div class="tag">Prototype &amp; Validation</div>
+      <h2>Working Dockerized Prototype Ready Today</h2>
+      <div class="box">
+        <h3>What Works End-to-End Right Now</h3>
+        <ul>
+          <li><strong>Zero-Key `docker compose up`:</strong> Runs out-of-the-box with built-in Hinglish NLP + Web Speech API.</li>
+          <li><strong>Customer Mode:</strong> Multi-intent voice commands, monthly bill check, safety confirmation (&gt;5L), and 1-tap Undo.</li>
+          <li><strong>IVR Call-to-Book Simulator:</strong> Toll-free 1800-SWAR-MILK voice booking experience.</li>
+          <li><strong>Vendor 5:30 AM Mode:</strong> Hands-free spoken morning route summary + voice delivery &amp; cash/udhaar logging.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-note">Slide 7 of 7 · Thank You · SwarDairy</div>
+  </section>
+
+</body>
+</html>

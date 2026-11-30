@@ -1,0 +1,13 @@
+{
+  "name": "swardairy",
+  "version": "1.0.0",
+  "description": "SwarDairy - Voice-first daily milk & dairy ordering and vendor route/udhaar assistant for India",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/voiceParser.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwarDairy — Voice-First Daily Milk &amp; Kirana Route</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">🥛</div>
+      <div>
+        <h1>SwarDairy</h1>
+        <p class="subtitle">Voice-First Daily Milk &amp; Local Vendor Route</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="engineBadge" class="pill pill-green">Built-in 12-Language NLP</span>
+      <label class="toggle-wrap" title="Speak replies aloud">
+        <input type="checkbox" id="ttsToggle" checked />
+        <span>🔊 Voice Reply</span>
+      </label>
+      <button id="openSettingsBtn" class="btn btn-ghost">⚙️ Settings</button>
+      <button id="resetBtn" class="btn btn-ghost">Reset Demo</button>
+    </div>
+  </header>
+
+  <div id="micNoticeBanner" class="notice-banner hidden"></div>
+
+  <nav class="mode-tabs" role="tablist">
+    <button class="tab-btn active" data-tab="customer">🎙️ Customer Voice</button>
+    <button class="tab-btn" data-tab="ivr">📞 IVR Call-to-Book (Gas Style)</button>
+    <button class="tab-btn" data-tab="vendor">🛵 Vendor Morning Route</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: CUSTOMER VOICE -->
+    <section id="tab-customer" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>Speak Your Daily Milk Change</h2>
+            <div class="controls-inline">
+              <select id="customerSelect" aria-label="Select Household"></select>
+              <select id="langSelect" aria-label="Voice Language">
+                <option value="en-IN">Hinglish / English (en-IN)</option>
+                <option value="hi-IN">Hindi — हिन्दी (hi-IN)</option>
+                <option value="te-IN">Telugu — తెలుగు (te-IN)</option>
+                <option value="ta-IN">Tamil — தமிழ் (ta-IN)</option>
+                <option value="kn-IN">Kannada — ಕನ್ನಡ (kn-IN)</option>
+                <option value="ml-IN">Malayalam — മലയാളം (ml-IN)</option>
+                <option value="bn-IN">Bengali — বাংলা (bn-IN)</option>
+                <option value="mr-IN">Marathi — मराठी (mr-IN)</option>
+                <option value="gu-IN">Gujarati — ગુજરાતી (gu-IN)</option>
+                <option value="pa-IN">Punjabi — ਪੰਜਾਬੀ (pa-IN)</option>
+                <option value="or-IN">Odia — ଓଡ଼ିଆ (or-IN)</option>
+                <option value="ur-IN">Urdu — اردو (ur-IN)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mic-stage">
+            <button id="customerMicBtn" class="mic-btn" type="button">
+              <span class="mic-icon">🎙️</span>
+              <span id="customerMicLabel">Tap &amp; Speak</span>
+            </button>
+            <div class="meter-wrap"><div id="customerMeter" class="meter-bar"></div></div>
+            <p class="hint">Supports 12 Indian languages &amp; code-switching: <em>"Kal subah 1L toned pause karo, aaj 2 dahi bhejo"</em></p>
+          </div>
+
+          <div class="manual-row">
+            <input id="customerInput" type="text" placeholder="Type or dictate with Wispr Flow..." />
+            <button id="customerSendBtn" class="btn btn-primary">Send</button>
+          </div>
+
+          <div class="chips-wrap">
+            <span class="chips-label">Quick voice tests:</span>
+            <button class="chip" data-target="customer" data-text="Kal subah 1 liter toned milk pause karo, aur aaj shaam 2 packet dahi bhejo">Multi-intent Hinglish</button>
+            <button class="chip" data-target="customer" data-text="Repu morning 1 liter paalu aapu, ivvala 2 perugu pampu">Telugu (Tenglish)</button>
+            <button class="chip" data-target="customer" data-text="Mera monthly bill kitna hua?">Check Udhaar Bill</button>
+            <button class="chip" data-target="customer" data-text="Kal 10 liter full cream milk bhejo">Safety Check</button>
+          </div>
+
+          <div id="customerReplyBox" class="reply-box hidden"></div>
+        </div>
+
+        <div class="card">
+          <h2>Household Plan &amp; Monthly Udhaar</h2>
+          <div id="customerCardDetail"></div>
+          <h3 class="section-title">Recent Voice Activity</h3>
+          <div id="customerLogs" class="log-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: IVR CALL TO BOOK -->
+    <section id="tab-ivr" class="tab-panel">
+      <div class="ivr-wrapper">
+        <div class="phone-mockup">
+          <div class="phone-top">
+            <span class="badge-ivr">TOLL-FREE VOICE BOOKING</span>
+            <h2>1800-SWAR-MILK</h2>
+            <p id="ivrStatus">Ready to call (No smartphone app needed)</p>
+          </div>
+
+          <div class="ivr-screen">
+            <div id="ivrTranscriptBox" class="ivr-bubble">
+              Tap <strong>Call SwarDairy IVR</strong> to book or pause tomorrow's milk just like LPG gas booking.
+            </div>
+          </div>
+
+          <div class="ivr-controls">
+            <button id="ivrCallBtn" class="btn btn-call">📞 Call SwarDairy IVR</button>
+            <button id="ivrSpeakBtn" class="btn btn-primary hidden">🎙️ Speak Order</button>
+            <button id="ivrEndBtn" class="btn btn-danger hidden">End Call</button>
+          </div>
+
+          <div class="ivr-quick">
+            <button class="chip" data-target="ivr" data-text="Kal subah 1 liter full cream bhejo">Say: "Kal 1L full cream bhejo"</button>
+            <button class="chip" data-target="ivr" data-text="Kal subah doodh mat bhejna">Say: "Kal doodh mat bhejna"</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VENDOR ROUTE -->
+    <section id="tab-vendor" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2><span id="routeTimeTitle">05:30 AM</span> Hands-Free Route</h2>
+            <button id="readRouteBtn" class="btn btn-primary">🔊 Read Route Aloud</button>
+          </div>
+
+          <div id="routeSummaryBox" class="summary-box"></div>
+
+          <div class="mic-stage compact">
+            <button id="vendorMicBtn" class="mic-btn vendor-mic" type="button">
+              <span class="mic-icon">🎙️</span>
+              <span id="vendorMicLabel">Vendor Voice Update</span>
+            </button>
+            <div class="meter-wrap"><div id="vendorMeter" class="meter-bar"></div></div>
+            <p class="hint">Say: <em>"Flat 102 delivered, 60 rupees cash"</em> or <em>"Flat 105 not home"</em></p>
+          </div>
+
+          <div class="manual-row">
+            <input id="vendorInput" type="text" placeholder="Type or dictate vendor update..." />
+            <button id="vendorSendBtn" class="btn btn-primary">Update</button>
+          </div>
+
+          <div class="chips-wrap">
+            <button class="chip" data-target="vendor" data-text="Aaj ka route sunao">Read Route</button>
+            <button class="chip" data-target="vendor" data-text="Flat 102 delivered, 60 rupees cash">Flat 102 Delivered + ₹60</button>
+            <button class="chip" data-target="vendor" data-text="Flat 105 not home">Flat 105 Not Home</button>
+          </div>
+
+          <div id="vendorReplyBox" class="reply-box hidden"></div>
+        </div>
+
+        <div class="card">
+          <h2>Morning Delivery &amp; Udhaar Ledger</h2>
+          <div id="vendorChecklist" class="checklist"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⚙️ SwarDairy Voice, Wispr Flow &amp; Store Settings</h2>
+        <button id="closeSettingsBtn" class="btn btn-ghost">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h3>1. Voice &amp; Safety Algorithm</h3>
+          <div class="form-grid">
+            <label>
+              <span>Provider Mode</span>
+              <select id="setProviderMode">
+                <option value="auto">Auto (Cloud AI if key set, else Built-in NLP)</option>
+                <option value="local">Built-in 12-Language NLP Only (Zero-Key)</option>
+                <option value="cloud">Force Cloud AI / Wispr Flow</option>
+              </select>
+            </label>
+            <label>
+              <span>Large-Order Safety Threshold (Liters/Pkts)</span>
+              <input id="setConfirmThreshold" type="number" min="1" max="50" value="5" />
+            </label>
+            <label>
+              <span>Voice Reply Speed (<span id="rateVal">1.0</span>x)</span>
+              <input id="setSpeechRate" type="range" min="0.7" max="1.5" step="0.1" value="1.0" />
+            </label>
+            <label>
+              <span>Morning Route Start Time</span>
+              <input id="setRouteTime" type="text" value="05:30 AM" />
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>2. Wispr Flow &amp; Cloud AI Keys (Optional Runtime Override)</h3>
+          <p class="hint-left">Keys stay in memory for this session only and are never saved to Git. Leave blank for zero-key mode.</p>
+          <div class="form-grid">
+            <label>
+              <span>WISPR_API_KEY</span>
+              <input id="setWisprKey" type="password" placeholder="Optional Wispr Flow key" />
+            </label>
+            <label>
+              <span>GEMINI_API_KEY</span>
+              <input id="setGeminiKey" type="password" placeholder="Optional Gemini key (audio + LLM)" />
+            </label>
+            <label>
+              <span>OPENAI_API_KEY</span>
+              <input id="setOpenaiKey" type="password" placeholder="Optional OpenAI key (Whisper + LLM)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>3. Dairy Catalog Prices (₹)</h3>
+          <div id="priceInputsGrid" class="form-grid"></div>
+        </div>
+
+        <div class="settings-section">
+          <h3>4. Add New Household to Route</h3>
+          <div class="form-grid">
+            <input id="newCustName" type="text" placeholder="Customer Name (e.g. Patel Ji)" />
+            <input id="newCustFlat" type="text" placeholder="Flat No (e.g. 501)" />
+            <input id="newCustLane" type="text" placeholder="Lane (e.g. Lane 3)" />
+            <button id="addCustBtn" class="btn btn-primary" type="button">+ Add Household</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveSettingsBtn" class="btn btn-primary">Save &amp; Apply Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>SwarDairy · Built for India Runs on Voice (Scaler × Wispr Flow)</span>
+    <span id="keyStatusFooter"></span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
