@@ -162,6 +162,8 @@ function renderAll() {
   dashLang.value = appState.settings.language || 'en-IN';
   document.getElementById('langSelect').value = appState.settings.language || 'en-IN';
 
+  applyUiLanguage(appState.settings.language || 'en-IN');
+
   renderNotifications(a);
   renderDashboard(a);
   renderCustomersPage();
@@ -172,6 +174,52 @@ function renderAll() {
   renderAnalyticsPage(a);
   renderVoicePage();
   renderSettingsPage();
+}
+
+function applyUiLanguage(lang) {
+  const dict = (window.SWAR_I18N && (window.SWAR_I18N[lang] || window.SWAR_I18N['en-IN'])) || null;
+  if (!dict) return;
+
+  const setText = (sel, val) => {
+    const el = document.querySelector(sel);
+    if (el && val) el.textContent = val;
+  };
+  const setAttr = (sel, attr, val) => {
+    const el = document.querySelector(sel);
+    if (el && val) el.setAttribute(attr, val);
+  };
+
+  setText('.brand-name', dict.appName);
+  setText('#openLangModalBtn', `🌐 ${lang.split('-')[0].toUpperCase()}`);
+  setText('#resetBtn .nav-lbl', dict.resetBtn);
+  setText('.nav-item[href="/index.html"] .nav-lbl', dict.introBtn);
+  setText('.nav-item[data-page="voice"] .nav-lbl', dict.tabCustomer);
+  setText('.nav-item[data-page="vendor"] .nav-lbl', dict.tabVendor);
+  setText('.nav-item[data-page="settings"] .nav-lbl', dict.settingsBtn);
+
+  // Voice & Dashboard command center labels
+  setText('#page-voice h2', dict.cmdHeading);
+  setText('#dashMicLabel', dict.tapSpeak);
+  setText('#customerMicLabel', dict.tapSpeak);
+  setText('#dashVoiceSend', dict.sendBtn);
+  setText('#customerSendBtn', dict.sendBtn);
+  setAttr('#customerInput', 'placeholder', dict.inputPlaceholder);
+  setText('#readRouteBtn', dict.readRouteBtn);
+  setText('#vendorMicLabel', dict.vendorMicBtn);
+  setText('#vendorSendBtn', dict.updateBtn);
+  setAttr('#vendorInput', 'placeholder', dict.vendorPlaceholder);
+  setText('#saveSettingsBtn', dict.saveSettings);
+  setText('#engineBadge', appState?.engineStatus?.mode?.includes('Hybrid') ? dict.engineCloud : dict.engineZeroKey);
+
+  // Update sample chips on Voice page
+  const chips = document.querySelectorAll('#page-voice .chip[data-target="customer"]');
+  if (chips[0]) { chips[0].textContent = dict.chipMultiLabel; chips[0].dataset.text = dict.chipMultiText; }
+  if (chips[1]) { chips[1].textContent = dict.chipRegionalLabel; chips[1].dataset.text = dict.chipRegionalText; }
+  if (chips[2]) { chips[2].textContent = dict.chipBillLabel; chips[2].dataset.text = dict.chipBillText; }
+  if (chips[3]) { chips[3].textContent = dict.chipSafetyLabel; chips[3].dataset.text = dict.chipSafetyText; }
+
+  // Translate modal title
+  setText('#langModal .modal-header h2', `🌐 ${dict.modalLangTitle}`);
 }
 
 function renderNotifications(a) {
