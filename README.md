@@ -6,6 +6,8 @@
 
 *A two-sided, voice-first operating system for India's neighborhood dairy ecosystem — connecting daily milk-buying households and local milk vendors across **12 Indian languages** with zero-key Docker & Render readiness.*
 
+<sub><strong>India Runs on Voice</strong> (Scaler × Wispr Flow Hackathon) · Track: <em>Livelihoods &amp; Small Business</em></sub>
+
 <p>
   <a href="https://swardairy.onrender.com"><img src="https://img.shields.io/badge/Live%20Demo-swardairy.onrender.com-1d4ed8?style=flat-square&logo=render&logoColor=white" alt="Live Demo" /></a>
   <img src="https://img.shields.io/badge/Languages-12%20Indian%20Languages-2563eb?style=flat-square" alt="12 Indian Languages" />
@@ -54,9 +56,9 @@ SwarDairy ships as a **scrolling product story** at `/` ([`public/index.html`](p
 
 | Area | Modules & Capabilities |
 | :--- | :--- |
-| **🎙️ Voice & IVR Loop** | **Voice Intelligence** with audio-reactive mic orb, 9-bar live EQ, multi-intent Hinglish & Indic script parsing, and **1-tap Undo** · **IVR Call-to-Book** feature-phone simulator (`1800-7927-014`) · **Native 12-Language TTS** with smart Indian voice auto-selection and zero-key `/api/voice/tts` proxy fallback. |
+| **🎙️ Voice & IVR Loop** | **Voice Intelligence** with audio-reactive mic orb, 9-bar live EQ, multi-intent Hinglish & Indic script parsing, configurable `>5` large-order safety confirmation (`"Haan"` / `"Naa"`), and **1-tap Undo** · **IVR Call-to-Book** feature-phone simulator (`1800-7927-014`) · **Native 12-Language TTS** with smart Indian voice auto-selection and zero-key `/api/voice/tts` proxy fallback. |
 | **🛵 5:30 AM Vendor Ops** | **Grouped Lane Readout** spoken street-by-street across Lanes 1–3 · **Tomorrow Packing List** auto-computing liters, extra packets, and paused flats · **1-Tap & Voice Logging** for delivered drops, cash/UPI collection, absent flats, and phone-call extra orders. |
-| **📊 SaaS Ledger & Ops** | **Dashboard & Analytics** for live route progress, daily liters, and product mix · **Customers & Subscriptions** for managing flats and daily plans · **Udhaar, Inventory & Settings** for credit ledgers, low-stock alerts, pricing, and optional AI keys. |
+| **📊 SaaS Ledger & Ops** | **Dashboard & Analytics** for live route progress, daily liters, and product mix · **Customers & Subscriptions** for managing flats and daily plans · **Udhaar, Inventory & Settings** for credit ledgers, low-stock alerts, pricing, and engine mode (`Auto` / `Built-in NLP Only` / `Force Cloud AI`). |
 
 ---
 
@@ -79,7 +81,7 @@ Completing onboarding opens the **Choose Your Language** selector ([`public/i18n
 | `or-IN` | **ଓଡ଼ିଆ (Odia)** | ନମସ୍କାର | `କାଲି 1 ଲିଟର କ୍ଷୀର ବନ୍ଦ କର ଏବଂ ଆଜି 2 ଦହି ପଠାଅ` |
 | `ur-IN` | **اردو (Urdu)** | السلام علیکم | `کل 1 لیٹر دودھ بند کرو اور آج 2 دہی بھیجو` |
 
-> Also recognizes **romanized regional dairy terms** (`doodh`, `paalu`, `haalu`, `dahi`, `perugu`, `thayir`, `mosaru`, `chaas`, `majjiga`) and **Indic Unicode numerals** (`०-९`, `౦-౯`, `০-৯`, etc.) in [`src/voiceParser.js`](src/voiceParser.js).
+> Also recognizes **romanized regional dairy terms** (`doodh`, `paalu`, `haalu`, `dahi`, `perugu`, `thayir`, `mosaru`, `chaas`, `majjiga`), **Indic number words** (`ek`, `do`, `aadha`, `okati`, `rendu`, `ondu`), and **Indic Unicode numerals** (`०-९`, `౦-౯`, `০-৯`, etc.) in [`src/voiceParser.js`](src/voiceParser.js).
 
 ---
 
@@ -214,5 +216,6 @@ npm test
 ## 📌 Market & Prototype Scope
 
 - **Addressable Market:** `100M+` daily milk-buying households & `1.2M+` local vendors (TAM); `35M+` smartphone households & `400K+` UPI-enabled booths (SAM); Year-1 target of `2,000` vendors across 5 cities (SOM).
-- **Business Model:** Free for households; `₹199/month` SaaS for neighborhood dairy vendors & booths.
+- **Business Model & Go-To-Market:** Free for households and `₹199/month` SaaS for neighborhood dairy vendors & booths; launching via a hyperlocal pilot across 20 dairy booths (~1,500 households) using crate QR stickers and toll-free IVR.
+- **Third-Party Dependencies & Mitigations:** Cloud STT/LLM token costs (`Wispr Flow`, `Gemini`, `OpenAI`) are mitigated by Web Speech API + the deterministic zero-key local parser; PSTN/IVR telephony costs are mitigated by `<20s` calls and smartphone web/voice usage.
 - **Prototype Scope Note:** Uses local JSON persistence (`data/swardairy.json`) and an in-browser toll-free IVR simulator (`1800-7927-014`) so judges and users can evaluate the full voice loop immediately with zero external accounts or API keys.
