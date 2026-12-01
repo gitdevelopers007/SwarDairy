@@ -7,11 +7,10 @@
 *A two-sided, voice-first operating system for India's neighborhood dairy ecosystem — connecting daily milk-buying households and local milk vendors across **12 Indian languages** with zero-key Docker & Render readiness.*
 
 <p>
-  <a href="https://swardairy.onrender.com"><img src="https://img.shields.io/badge/Live%20Demo-swardairy.onrender.com-1d4ed8?style=for-the-badge&logo=render&logoColor=white" alt="Live Demo" /></a>
-  <a href="media/swardairy-launch-film.mp4"><img src="https://img.shields.io/badge/Watch%20Film-30s%203D%20Launch%20Video-059669?style=for-the-badge&logo=youtube&logoColor=white" alt="Launch Film" /></a>
-  <img src="https://img.shields.io/badge/Languages-12%20Indian%20Languages-0f172a?style=for-the-badge" alt="12 Indian Languages" />
-  <img src="https://img.shields.io/badge/Zero--Key-Docker%20Compose%20Ready-2563eb?style=for-the-badge&logo=docker&logoColor=white" alt="Zero-Key Docker" />
-  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 20+" />
+  <a href="https://swardairy.onrender.com"><img src="https://img.shields.io/badge/Live%20Demo-swardairy.onrender.com-1d4ed8?style=flat-square&logo=render&logoColor=white" alt="Live Demo" /></a>
+  <img src="https://img.shields.io/badge/Languages-12%20Indian%20Languages-2563eb?style=flat-square" alt="12 Indian Languages" />
+  <img src="https://img.shields.io/badge/Setup-Zero--Key%20Docker-059669?style=flat-square&logo=docker&logoColor=white" alt="Zero-Key Docker" />
+  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js 20+" />
 </p>
 
 <p>
@@ -30,11 +29,9 @@
 
 ## 🎬 3D Product Launch Film
 
-<div align="center">
-  <img src="media/swardairy-launch-preview.gif" alt="SwarDairy 3D Product Launch Film" width="880" />
-  <br />
-  <sub>Auto-playing 30s launch film preview · <a href="media/swardairy-launch-film.mp4">Watch / Download Full 1080p HD with Audio (<code>media/swardairy-launch-film.mp4</code>)</a></sub>
-</div>
+https://github.com/user-attachments/assets/5fe43838-21ac-4faa-a15a-a7f2dc1e9ba9
+
+<sub>30-second 3D product launch film (1080p HD with audio) · Repo source: <a href="media/swardairy-launch-film.mp4"><code>media/swardairy-launch-film.mp4</code></a></sub>
 
 ---
 
@@ -55,34 +52,11 @@ Every morning across India, **100M+ households** buy `0.5–2 L` of fresh milk a
 
 SwarDairy ships as a **scrolling product story** at `/` ([`public/index.html`](public/index.html)) paired with a **9-page operational SaaS workspace** at `/app.html` ([`public/app.html`](public/app.html)) backed by JSON state persistence (`data/swardairy.json` via [`src/store.js`](src/store.js)).
 
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <h4>🎙️ Voice &amp; IVR Loop</h4>
-      <ul>
-        <li><strong>Voice Intelligence:</strong> Audio-reactive mic orb, 9-bar live EQ, multi-intent Hinglish &amp; Indic script parsing, and <strong>↩ 1-tap Undo</strong>.</li>
-        <li><strong>IVR Call-to-Book:</strong> Feature-phone simulator (<code>1800-7927-014</code>) with live call timer and spoken confirmation.</li>
-        <li><strong>Native 12-Language TTS:</strong> Auto-selects Indian/Natural browser voices with a zero-key server TTS proxy fallback (<code>/api/voice/tts</code>).</li>
-      </ul>
-    </td>
-    <td width="33%" valign="top">
-      <h4>🛵 5:30 AM Vendor Ops</h4>
-      <ul>
-        <li><strong>Grouped Lane Readout:</strong> Spoken street-by-street summary across Lane 1, Lane 2, and Lane 3.</li>
-        <li><strong>Tomorrow Packing List:</strong> Auto-computed liters, extra packets, and paused flats before dawn dispatch.</li>
-        <li><strong>1-Tap &amp; Voice Logging:</strong> Mark <em>Delivered</em>, collect cash/UPI, flag <em>Not Home</em>, or log phone-call extra orders.</li>
-      </ul>
-    </td>
-    <td width="33%" valign="top">
-      <h4>📊 SaaS Ledger &amp; Ops</h4>
-      <ul>
-        <li><strong>Dashboard &amp; Analytics:</strong> Live route progress, daily liters, revenue mix, and delivery rate.</li>
-        <li><strong>Customers &amp; Subscriptions:</strong> Add flats, pause/resume plans, and manage recurring deliveries.</li>
-        <li><strong>Udhaar, Inventory &amp; Settings:</strong> Monthly credit ledger, stock &amp; low-stock alerts, price controls, and optional AI keys.</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+| Area | Modules & Capabilities |
+| :--- | :--- |
+| **🎙️ Voice & IVR Loop** | **Voice Intelligence** with audio-reactive mic orb, 9-bar live EQ, multi-intent Hinglish & Indic script parsing, and **1-tap Undo** · **IVR Call-to-Book** feature-phone simulator (`1800-7927-014`) · **Native 12-Language TTS** with smart Indian voice auto-selection and zero-key `/api/voice/tts` proxy fallback. |
+| **🛵 5:30 AM Vendor Ops** | **Grouped Lane Readout** spoken street-by-street across Lanes 1–3 · **Tomorrow Packing List** auto-computing liters, extra packets, and paused flats · **1-Tap & Voice Logging** for delivered drops, cash/UPI collection, absent flats, and phone-call extra orders. |
+| **📊 SaaS Ledger & Ops** | **Dashboard & Analytics** for live route progress, daily liters, and product mix · **Customers & Subscriptions** for managing flats and daily plans · **Udhaar, Inventory & Settings** for credit ledgers, low-stock alerts, pricing, and optional AI keys. |
 
 ---
 
@@ -182,9 +156,8 @@ SwarDairy/
 │   ├── i18n.js                    # Complete 12-language UI & voice dictionary
 │   └── styles.css                 # White & royal blue SaaS design system
 ├── media/
-│   ├── swardairy-launch-preview.gif # Auto-playing inline README film preview
-│   ├── swardairy-launch-film.mp4    # 30-second 3D cinematic product launch video (1080p + audio)
-│   └── swardairy-launch-poster.jpg  # Launch film poster still
+│   ├── swardairy-launch-film.mp4  # 30-second 3D cinematic product launch video (1080p + audio)
+│   └── swardairy-launch-poster.jpg# Launch film poster still
 ├── docs/
 │   ├── SwarDairy_Pitch_Deck.html  # Printable pitch deck
 │   ├── SwarDairy_Full_Details.txt # Full product brief & architecture notes
@@ -192,7 +165,7 @@ SwarDairy/
 ├── tests/
 │   └── voiceParser.test.js        # Unit tests across Hinglish, vendor ops, and 11 Indic scripts
 ├── Dockerfile                     # node:20-alpine container with /api/health check
-├── docker-compose.yml             # Single-command zero-key startup on port 3000
+├── docker-compose.yml           # Single-command zero-key startup on port 3000
 ├── render.yaml                    # Render web service Blueprint
 └── package.json                   # Node >=20 engine, start & test scripts
 ```
