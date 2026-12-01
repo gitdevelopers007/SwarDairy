@@ -31,11 +31,9 @@
 ## 🎬 3D Product Launch Film
 
 <div align="center">
-  <a href="media/swardairy-launch-film.mp4" title="Watch the SwarDairy 3D Product Launch Film">
-    <img src="media/swardairy-launch-poster.jpg" alt="SwarDairy 3D Product Launch Film Poster" width="880" />
-  </a>
+  <img src="media/swardairy-launch-preview.gif" alt="SwarDairy 3D Product Launch Film" width="880" />
   <br />
-  <sub>👆 Click the preview above to open <a href="media/swardairy-launch-film.mp4"><code>media/swardairy-launch-film.mp4</code></a> · Built around SwarDairy's white &amp; royal blue product identity</sub>
+  <sub>Auto-playing 30s launch film preview · <a href="media/swardairy-launch-film.mp4">Watch / Download Full 1080p HD with Audio (<code>media/swardairy-launch-film.mp4</code>)</a></sub>
 </div>
 
 ---
@@ -184,8 +182,9 @@ SwarDairy/
 │   ├── i18n.js                    # Complete 12-language UI & voice dictionary
 │   └── styles.css                 # White & royal blue SaaS design system
 ├── media/
-│   ├── swardairy-launch-film.mp4  # 30-second 3D cinematic product launch video
-│   └── swardairy-launch-poster.jpg# Launch film preview poster
+│   ├── swardairy-launch-preview.gif # Auto-playing inline README film preview
+│   ├── swardairy-launch-film.mp4    # 30-second 3D cinematic product launch video (1080p + audio)
+│   └── swardairy-launch-poster.jpg  # Launch film poster still
 ├── docs/
 │   ├── SwarDairy_Pitch_Deck.html  # Printable pitch deck
 │   ├── SwarDairy_Full_Details.txt # Full product brief & architecture notes
